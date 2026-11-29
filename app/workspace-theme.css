@@ -320,7 +320,8 @@ img.brand-mark {
 .register-search .button { min-height: 36px; }
 .signing-report-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .signing-report-filters .field { min-width: 0; max-width: 100%; }
-.signing-report-filter-actions { display: flex; flex: 0 0 100%; flex-wrap: wrap; gap: 8px; }
+.signing-report-filter-actions { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.signing-report-download { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-inline-start: auto; }
 .signing-report-count {
   min-width: 22px;
   padding: 2px 5px;

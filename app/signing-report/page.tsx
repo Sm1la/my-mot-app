@@ -30,7 +30,7 @@ export default async function SigningReportPage({ searchParams }: {
         <div className="page-heading">
           <div><h1>MOT signing report</h1><p className="page-subtitle">Check which units still need Form 14A signatures.</p></div>
         </div>
-        <SigningReportFilterForm key={JSON.stringify(filterQuery)} directory={directory} filters={filters} status={selected} />
+        <SigningReportFilterForm key={JSON.stringify({ ...filterQuery, status: selected })} directory={directory} filters={filters} status={selected} />
         {filters.error && <p className="form-error" role="alert">{filters.error}</p>}
         <nav className="signing-report-nav" aria-label="Signing status">
           {signingLists.map(({ id, label }) => (

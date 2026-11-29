@@ -12,6 +12,7 @@ export function SigningReportFilterForm({ directory, filters, status }: {
 }) {
   const [company, setCompany] = useState(filters.company?.id ?? "");
   const [project, setProject] = useState(filters.project?.id ?? "");
+  const [downloadList, setDownloadList] = useState<string>(status);
   const companies = company ? directory.companies.filter((item) => item.id === company) : directory.companies;
   return (
     <form className="history-filters signing-report-filters" method="get">
@@ -47,14 +48,19 @@ export function SigningReportFilterForm({ directory, filters, status }: {
       <label className="field"><span>To</span><input type="date" name="to" defaultValue={filters.to} /></label>
       <div className="signing-report-filter-actions">
         <button className="button button-primary">Apply filter</button>
-        {signingLists.map(({ id, label }) => (
-          <button key={id} className="button button-secondary" formAction="/signing-report/export" name="list" value={id}>
-            Download {label.toLowerCase()} Excel
-          </button>
-        ))}
         {(filters.company || filters.project || filters.from || filters.to || filters.error) && (
           <Link className="button button-secondary" href={`/signing-report?status=${status}`}>Clear filters</Link>
         )}
+        <div className="signing-report-download">
+          <label className="field"><span>Excel report</span>
+            <select value={downloadList} onChange={(event) => setDownloadList(event.target.value)}>
+              {signingLists.map(({ id, label }) => <option key={id} value={id}>{label} MOT</option>)}
+            </select>
+          </label>
+          <button className="button button-secondary" formAction="/signing-report/export" name="list" value={downloadList}>
+            Download
+          </button>
+        </div>
       </div>
     </form>
   );
