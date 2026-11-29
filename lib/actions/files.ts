@@ -1,11 +1,13 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActionWorkspace } from "@/lib/data/workspace";
 import { isCalendarDate } from "@/lib/dates";
 import { motMilestones, type MotMilestoneDates } from "@/lib/milestones";
 import { readPurchaserNames } from "@/lib/purchaser-names";
+import { dateOrderWarnings } from "@/lib/file-entry";
 import type { ActionState } from "@/lib/types";
 
 function readProjectLocation(formData: FormData) {
@@ -13,6 +15,28 @@ function readProjectLocation(formData: FormData) {
   if (typeof value !== "string") return {};
   const [projectId, blockId, propertyType] = value.split(":", 3);
   return { project_id: projectId || null, block_id: blockId || null, property_type: propertyType || null };
+}
+
+function warningState(formData: FormData, warnings: string[], details: unknown): ActionState | null {
+  if (!warnings.length) return null;
+  const warningKey = createHash("sha256").update(JSON.stringify([warnings, details])).digest("hex");
+  return formData.get("confirm_warnings") === warningKey ? null : { warnings, warningKey };
+}
+
+async function duplicateUnitWarning(
+  { supabase, files }: Awaited<ReturnType<typeof getActionWorkspace>>,
+  unit: string,
+  location: ReturnType<typeof readProjectLocation>,
+  excludeId?: string,
+) {
+  const { project_id, block_id } = location;
+  let query = supabase.from(files).select("id").ilike("unit_no", unit.replace(/[\\%_]/g, "\\$&")).limit(1);
+  query = project_id ? query.eq("project_id", project_id) : query.is("project_id", null);
+  query = block_id ? query.eq("block_id", block_id) : query.is("block_id", null);
+  if (excludeId) query = query.neq("id", excludeId);
+  const { data, error } = await query;
+  if (error) return { error: "We couldn’t check for duplicate units. Please try again." };
+  return { duplicate: data.length > 0 };
 }
 
 function readRegisterDetails(formData: FormData) {
@@ -51,9 +75,18 @@ export async function createFileAction(_state: ActionState, formData: FormData):
   const { names, error: validationError } = readPurchaserNames(formData);
   if (validationError) return { error: validationError };
 
-  const { supabase } = await getActionWorkspace(formData);
+  const workspace = await getActionWorkspace(formData);
+  const location = readProjectLocation(formData);
+  const duplicate = await duplicateUnitWarning(workspace, unit_no, location);
+  if (duplicate.error) return { error: duplicate.error };
+  const warnings = dateOrderWarnings(register.values ?? {});
+  if (duplicate.duplicate) warnings.unshift("This unit number already exists in the same project or block.");
+  const confirmation = warningState(formData, warnings, { unit_no, location, dates: register.values });
+  if (confirmation) return confirmation;
+
+  const { supabase } = workspace;
   const { data: fileId, error } = await supabase.rpc("create_file_with_purchasers", {
-    file_details: { unit_no, ...readProjectLocation(formData), ...register.values, lawyer_name: lawyer_name || null, notes: notes || null },
+    file_details: { unit_no, ...location, ...register.values, lawyer_name: lawyer_name || null, notes: notes || null },
     purchaser_names: names,
   });
 
@@ -78,11 +111,27 @@ export async function updateFileAction(_state: ActionState, formData: FormData):
   const register = readRegisterDetails(formData);
   if (register.error) return { error: register.error };
 
-  const { supabase, files } = await getActionWorkspace(formData);
+  const workspace = await getActionWorkspace(formData);
+  const { supabase, files } = workspace;
+  const { data: existing, error: loadError } = await supabase.from(files)
+    .select("unit_no, project_id, block_id, spa_date, mot_received_on, mot_executed_on, title_released_on, title_registered_on")
+    .eq("id", id).maybeSingle();
+  if (loadError || !existing) return { error: "We couldn’t load this file. Reload the page and try again." };
+  const location = readProjectLocation(formData);
+  const nextLocation = { project_id: existing.project_id, block_id: existing.block_id, ...location };
+  const warnings = register.values?.spa_date !== undefined && register.values.spa_date !== existing.spa_date
+    ? dateOrderWarnings({ ...existing, ...register.values }) : [];
+  if (unit_no !== existing.unit_no || nextLocation.project_id !== existing.project_id || nextLocation.block_id !== existing.block_id) {
+    const duplicate = await duplicateUnitWarning(workspace, unit_no, nextLocation, id);
+    if (duplicate.error) return { error: duplicate.error };
+    if (duplicate.duplicate) warnings.unshift("This unit number already exists in the same project or block.");
+  }
+  const confirmation = warningState(formData, warnings, { id, unit_no, location, dates: register.values });
+  if (confirmation) return confirmation;
   const updates = {
     unit_no,
     notes: notes || null,
-    ...readProjectLocation(formData),
+    ...location,
     ...register.values,
     ...(lawyer_name === undefined ? {} : { lawyer_name: lawyer_name || null }),
   };
@@ -116,6 +165,13 @@ export async function updateMilestonesAction(_state: ActionState, formData: Form
   if (Object.keys(dates).length === 0) return { success: true };
 
   const { supabase, files } = await getActionWorkspace(formData);
+  const { data: existing, error: loadError } = await supabase.from(files)
+    .select("spa_date, mot_received_on, mot_executed_on, title_released_on, title_registered_on")
+    .eq("id", id).maybeSingle();
+  if (loadError || !existing) return { error: "We couldn’t load the milestone dates. Please try again." };
+  const next = { ...existing, ...dates };
+  const confirmation = warningState(formData, dateOrderWarnings(next), { id, dates: next });
+  if (confirmation) return confirmation;
   const { data, error } = await supabase.from(files).update(dates).eq("id", id).select("id").maybeSingle();
   if (error || !data) return { error: "We couldn’t save the milestone dates. Please try again." };
 

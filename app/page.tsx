@@ -10,15 +10,17 @@ import { getProjectDirectory } from "@/lib/data/projects";
 import { formatMonth } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { countSignedPurchasers } from "@/lib/signing";
+import { matchesRegisterSearch } from "@/lib/register-search";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
-type SearchParams = Promise<{ status?: string; followup?: string; sort?: string; company?: string; project?: string; block?: string; property?: string; release?: string }>;
+type SearchParams = Promise<{ status?: string; followup?: string; sort?: string; company?: string; project?: string; block?: string; property?: string; release?: string; q?: string }>;
 
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const status = ["open", "closed"].includes(params.status ?? "") ? params.status! : "all";
   const followUp = params.followup === "yes" ? "yes" : "all";
   const sort = params.sort === "completion" ? "completion" : "recent";
+  const search = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
   let allFiles: FileWithPurchasers[];
   let directory: ProjectDirectory;
   try {
@@ -47,15 +49,18 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     : project && company ? { name: company.name, href: `/?company=${company.id}` } : null;
   const companyProjects = company && !project ? directory.projects.filter((item) => item.company_id === company.id) : [];
   const newFileHref = project ? `/files/new${projectQuery(project.id, block?.id, propertyType?.id)}` : "/files/new";
+  const projectRegisterQuery = project ? projectQuery(project.id, block?.id, propertyType?.id) : null;
   const isCompanyOverview = !!company && !project;
   const registerFilters = new URLSearchParams();
   if (status !== "all") registerFilters.set("status", status);
   if (followUp !== "all") registerFilters.set("followup", followUp);
   if (sort !== "recent") registerFilters.set("sort", sort);
+  if (search) registerFilters.set("q", search);
   const scopeHref = project ? `/${projectQuery(project.id, block?.id, propertyType?.id)}${registerFilters.size ? `&${registerFilters}` : ""}` : "/";
   const releaseMonth = project && typeof params.release === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.release) ? params.release : undefined;
 
   const filtered = files.filter((file) => (status === "all" || file.status === status)
+    && matchesRegisterSearch(file, search)
     && (followUp === "all" || file.purchasers.some((purchaser) => purchaser.follow_up_needed))
     && (!releaseMonth || file.title_released_on?.startsWith(releaseMonth)));
   if (sort === "completion") filtered.sort((a, b) => {
@@ -100,7 +105,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     )}
     {project && <div className="project-overview">
       <RegistrationSummary files={files} openCount={openCount} followUpCount={followUpCount} />
-      <TitleReleaseSummary files={files} scopeHref={scopeHref} selectedMonth={releaseMonth} />
+      <TitleReleaseSummary files={files} scopeHref={scopeHref} selectedMonth={releaseMonth} exportHref={`/files/export${projectRegisterQuery}&report=releases${releaseMonth ? `&month=${releaseMonth}` : ""}`} />
     </div>}
     {!project && <section className="overview-stats" aria-label="File overview">
       <div className="overview-stat"><span className="stat-icon icon-lavender" aria-hidden="true">▦</span><span><small>Total files</small><strong>{files.length}</strong></span></div>
@@ -113,8 +118,12 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         {!project && <p>Review MOT milestones and purchaser signatures.</p>}
         {releaseMonth && <p>Released in <time dateTime={releaseMonth}>{formatMonth(releaseMonth)}</time> · <Link className="project-detail-link" href={`${scopeHref}#mot-register`}>Show all months</Link></p>}
       </div>
-      {project && <Link href={newFileHref} className="button button-primary"><span className="plus-sign" aria-hidden="true">+</span> New file</Link>}
-      <FileListControls status={status} followUp={followUp} sort={sort} companyId={project ? undefined : company?.id} projectId={project?.id} blockId={block?.id} propertyType={propertyType?.id} releaseMonth={releaseMonth} />
+      {project && <div className="register-actions">
+        <Link href={`/files/import${projectRegisterQuery}`} className="button button-secondary">Import Excel</Link>
+        <a href={`/files/export${projectRegisterQuery}`} className="button button-secondary">Export Excel</a>
+        <Link href={newFileHref} className="button button-primary"><span className="plus-sign" aria-hidden="true">+</span> New file</Link>
+      </div>}
+      <FileListControls status={status} followUp={followUp} sort={sort} search={search} companyId={project ? undefined : company?.id} projectId={project?.id} blockId={block?.id} propertyType={propertyType?.id} releaseMonth={releaseMonth} />
     </div>
     {project ? <ProjectRegister files={filtered} hasFiles={files.length > 0} /> : filtered.length ? <div className="file-grid">{filtered.map((file) => {
       const fileProject = file.project_id ? projectsById.get(file.project_id) : undefined;

@@ -46,6 +46,9 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
           <Link href="/activity" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/activity" ? "nav-active" : ""}`}>
             <span className="nav-icon" aria-hidden="true">◷</span> Activity history
           </Link>
+          <Link href="/outstanding" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/outstanding" ? "nav-active" : ""}`}>
+            <span className="nav-icon" aria-hidden="true">◈</span> Outstanding work
+          </Link>
           {directory && <>
             <div className="nav-label company-nav-label">COMPANIES</div>
             {directory.companies.map((company) => (

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { WorkspaceField } from "@/components/Sidebar";
+import { SaveWarnings, submitWithWarnings } from "@/components/SaveWarnings";
 import { updateMilestonesAction } from "@/lib/actions/files";
 import { motMilestones, type MotMilestoneDates } from "@/lib/milestones";
 import type { ActionState } from "@/lib/types";
@@ -19,7 +20,7 @@ export function FileMilestones({ fileId, dates }: { fileId: string; dates: MotMi
           <p>Record each date as the transfer progresses.</p>
         </div>
       </div>
-      <form action={formAction} className="form-card form-stack">
+      <form action={formAction} onSubmit={(event) => submitWithWarnings(event, formAction)} className="form-card form-stack">
         <WorkspaceField />
         <input type="hidden" name="id" value={fileId} />
         <div className="milestone-fields">
@@ -33,6 +34,7 @@ export function FileMilestones({ fileId, dates }: { fileId: string; dates: MotMi
             </div>
           ))}
         </div>
+        <SaveWarnings state={state} pending={pending} />
         <div className="milestone-actions">
           <button className="button button-primary" disabled={pending}>
             {pending ? "Saving…" : "Save milestone dates"}

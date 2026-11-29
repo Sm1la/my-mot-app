@@ -2,6 +2,7 @@
 
 import { Fragment, useActionState, useState } from "react";
 import { WorkspaceField } from "@/components/Sidebar";
+import { SaveWarnings, submitWithWarnings } from "@/components/SaveWarnings";
 import { addPurchaserAction, updatePurchaserAction } from "@/lib/actions/purchasers";
 import { createFileAction, deleteFileAction, updateFileAction } from "@/lib/actions/files";
 import { deletePurchaserAction } from "@/lib/actions/purchasers";
@@ -30,7 +31,7 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
   const selectedType = file?.property_type ?? propertyType;
   const selectedLocation = [selectedProject, selectedBlock, selectedType].filter(Boolean).join(":");
   return (
-    <form action={formAction} className="form-stack">
+    <form action={formAction} onSubmit={(event) => submitWithWarnings(event, formAction)} className="form-stack">
       <WorkspaceField />
       {file && <input type="hidden" name="id" value={file.id} />}
       <label className="field"><span>Unit No. <b>*</b></span><input name="unit_no" defaultValue={file?.unit_no || file?.file_ref || ""} required maxLength={80} /></label>
@@ -74,6 +75,7 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
       <label className="field"><span>Remarks <em>Optional</em></span><textarea name="notes" defaultValue={file?.notes ?? ""} rows={4} maxLength={2000} /></label>
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       {state.success && <p className="form-success" role="status">Changes saved.</p>}
+      <SaveWarnings state={state} pending={pending} />
       <div className="form-actions"><button className="button button-primary" disabled={pending}>{pending ? "Saving…" : file ? "Save changes" : "Create file"}</button></div>
     </form>
   );

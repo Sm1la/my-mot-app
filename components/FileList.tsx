@@ -7,13 +7,18 @@ import { countSignedPurchasers } from "@/lib/signing";
 import type { FileWithPurchasers } from "@/lib/types";
 
 
-export function FileListControls({ status, followUp, sort, companyId, projectId, blockId, propertyType, releaseMonth }: { status: string; followUp: string; sort: string; companyId?: string; projectId?: string; blockId?: string; propertyType?: string; releaseMonth?: string }) {
+export function FileListControls({ status, followUp, sort, search, companyId, projectId, blockId, propertyType, releaseMonth }: { status: string; followUp: string; sort: string; search: string; companyId?: string; projectId?: string; blockId?: string; propertyType?: string; releaseMonth?: string }) {
   return <form className="list-controls" method="get">
     {companyId && <input type="hidden" name="company" value={companyId} />}
     {projectId && <input type="hidden" name="project" value={projectId} />}
     {blockId && <input type="hidden" name="block" value={blockId} />}
     {propertyType && <input type="hidden" name="property" value={propertyType} />}
     {releaseMonth && <input type="hidden" name="release" value={releaseMonth} />}
+    <div className="register-search">
+      <label className="sr-only" htmlFor="register-search">Search files</label>
+      <input key={search} id="register-search" type="search" name="q" defaultValue={search} maxLength={120} placeholder="Unit, purchaser, title or lawyer" />
+      <button className="button button-secondary">Search</button>
+    </div>
     <label className="filter-select"><span className="sr-only">Filter files by status</span><select name="status" defaultValue={status} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="all">All statuses</option><option value="open">Open files</option><option value="closed">Closed files</option></select></label>
     <label className="filter-select"><span className="sr-only">Filter files by follow-up</span><select name="followup" defaultValue={followUp} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="all">All files</option><option value="yes">Needs follow-up</option></select></label>
     <label className="filter-select"><span className="sr-only">Sort files</span><select name="sort" defaultValue={sort} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="recent">Most recent</option><option value="completion">Least complete</option></select></label>
