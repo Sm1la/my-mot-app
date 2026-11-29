@@ -3,13 +3,7 @@ import { AppShell } from "@/components/Sidebar";
 import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
 import { formatDate } from "@/lib/dates";
-import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
-import { countSignedPurchasers, isMotSigned } from "@/lib/signing";
-
-const lists = [
-  { id: "not-signed", label: "Not signed" },
-  { id: "signed", label: "Signed" },
-] as const;
+import { signingLists, signingReportEntries } from "@/lib/signing-report";
 
 export default async function SigningReportPage({ searchParams }: {
   searchParams: Promise<{ status?: string; project?: string }>;
@@ -17,13 +11,10 @@ export default async function SigningReportPage({ searchParams }: {
   const [params, files, directory] = await Promise.all([searchParams, getFiles(), getProjectDirectory()]);
   const selected = params.status === "signed" ? "signed" : "not-signed";
   const project = directory.projects.find((item) => item.id === params.project);
-  const projectsById = new Map(directory.projects.map((item) => [item.id, item]));
-  const entries = { "not-signed": [] as typeof files, signed: [] as typeof files };
-  for (const file of files) {
-    if (project && file.project_id !== project.id) continue;
-    entries[isMotSigned(file) ? "signed" : "not-signed"].push(file);
-  }
-  const selectedLabel = selected === "signed" ? "Signed" : "Not signed";
+  const report = signingReportEntries(files, directory.projects, project?.id);
+  const entries = report.filter((entry) => entry.status === selected);
+  const signedCount = report.filter((entry) => entry.status === "signed").length;
+  const selectedList = selected === "signed" ? signingLists[1] : signingLists[0];
 
   return (
     <AppShell mode="demo" directory={directory}>
@@ -44,36 +35,37 @@ export default async function SigningReportPage({ searchParams }: {
             ))}
           </select></label>
           <button className="button button-secondary">Apply filter</button>
+          {signingLists.map(({ id, label }) => (
+            <button key={id} className="button button-secondary" formAction="/signing-report/export" name="list" value={id}>
+              Download {label.toLowerCase()} Excel
+            </button>
+          ))}
         </form>
         <nav className="signing-report-nav" aria-label="Signing status">
-          {lists.map(({ id, label }) => (
+          {signingLists.map(({ id, label }) => (
             <Link key={id} className={`button ${id === selected ? "button-primary" : "button-secondary"}`}
               href={`/signing-report?${new URLSearchParams({ status: id, ...(project && { project: project.id }) })}`}
               aria-current={id === selected ? "page" : undefined}>
-              {label} <span className="signing-report-count">{entries[id].length}</span>
+              {label} <span className="signing-report-count">{id === "signed" ? signedCount : report.length - signedCount}</span>
             </Link>
           ))}
         </nav>
-        {entries[selected].length > 0 ? (
-          <div className="table-card register-scroll" role="region" aria-label={`${selectedLabel} MOT files`} tabIndex={0}>
-            <table className="project-summary-table" aria-label={`${selectedLabel} MOT files`}>
+        {entries.length > 0 ? (
+          <div className="table-card register-scroll" role="region" aria-label={`${selectedList.label} MOT files`} tabIndex={0}>
+            <table className="project-summary-table" aria-label={`${selectedList.label} MOT files`}>
               <thead><tr><th scope="col">Unit No.</th><th scope="col">Project</th>
-                <th scope="col">{selected === "signed" ? "Purchasers" : "Purchasers still to sign"}</th>
+                <th scope="col">{selectedList.purchaserColumn}</th>
                 <th scope="col">Signing progress</th><th scope="col">Date Released Title</th>
               </tr></thead>
-              <tbody>{entries[selected].map((file) => {
-                const location = file.project_id ? projectsById.get(file.project_id) : undefined;
-                const block = getProjectBlocks(location).find((item) => item.id === file.block_id);
-                const kind = getPropertyTypes(block?.id).find((item) => item.id === file.property_type);
-                const names = selected === "signed" ? file.purchasers : file.purchasers.filter((item) => item.signing_status !== "signed");
-                return <tr key={file.id}>
-                  <th scope="row"><Link className="project-detail-link" href={`/files/${file.id}`}>{file.unit_no || file.file_ref || "Unnumbered unit"}</Link></th>
-                  <td>{[location?.name, block?.name, kind?.name].filter(Boolean).join(" / ") || "—"}</td>
-                  <td>{names.length ? <ul className="signing-report-purchasers">{names.map((item) => <li key={item.id}>{item.name}</li>)}</ul> : "—"}</td>
-                  <td>{file.purchasers.length ? `${countSignedPurchasers(file)} / ${file.purchasers.length} signed` : "No purchasers recorded"}</td>
-                  <td className="register-date">{file.title_released_on ? <time dateTime={file.title_released_on}>{formatDate(file.title_released_on)}</time> : "—"}</td>
-                </tr>;
-              })}</tbody>
+              <tbody>{entries.map(({ id, unit, project, purchasers, progress, releasedOn }) => (
+                <tr key={id}>
+                  <th scope="row"><Link className="project-detail-link" href={`/files/${id}`}>{unit}</Link></th>
+                  <td>{project || "—"}</td>
+                  <td>{purchasers.length ? <ul className="signing-report-purchasers">{purchasers.map((item) => <li key={item.id}>{item.name}</li>)}</ul> : "—"}</td>
+                  <td>{progress}</td>
+                  <td className="register-date">{releasedOn ? <time dateTime={releasedOn}>{formatDate(releasedOn)}</time> : "—"}</td>
+                </tr>
+              ))}</tbody>
             </table>
           </div>
         ) : <div className="empty-state"><h2>{selected === "signed" ? "No signed MOT files" : "No unsigned MOT files"}</h2></div>}
