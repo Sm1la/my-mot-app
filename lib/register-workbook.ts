@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 import { isCalendarDate } from "@/lib/dates";
 import { dateOrderWarnings, unitKey } from "@/lib/file-entry";
 import { getProjectBlocks, getPropertyTypes, type BlockId, type PropertyType } from "@/lib/project-blocks";
@@ -53,12 +54,27 @@ function readWorkbookDate(cell: ExcelJS.Cell | undefined) {
   return parts ? `${parts[3]}-${parts[2].padStart(2, "0")}-${parts[1].padStart(2, "0")}` : text;
 }
 
+async function normalizeWorkbookXML(bytes: ArrayBuffer) {
+  const archive = await JSZip.loadAsync(bytes);
+  let changed = false;
+  for (const entry of Object.values(archive.files)) {
+    if (!/^xl\/(?:workbook\.xml|styles\.xml|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(entry.name)) continue;
+    const contents = await entry.async("string");
+    const prefix = /<([A-Za-z_][\w.-]*):(?:workbook|worksheet|sst|styleSheet)\b/.exec(contents)?.[1];
+    if (!prefix) continue;
+    const tagPrefix = new RegExp(`<(/?)${prefix.replace(/\./g, "\\.")}:`, "g");
+    archive.file(entry.name, contents.replace(tagPrefix, "<$1").replace(`xmlns:${prefix}=`, "xmlns="));
+    changed = true;
+  }
+  return changed ? archive.generateAsync({ type: "arraybuffer", compression: "DEFLATE" }) : bytes;
+}
+
 export async function readRegisterWorkbook(upload: File, scope: RegisterScope, existing: FileWithPurchasers[]) {
   if (upload.size > 750_000 || !upload.name.toLowerCase().endsWith(".xlsx")) {
     throw new Error("Choose an .xlsx workbook smaller than 750 KB.");
   }
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(await upload.arrayBuffer());
+  await workbook.xlsx.load(await normalizeWorkbookXML(await upload.arrayBuffer()));
   const sheet = workbook.getWorksheet("MOT Register") ?? workbook.worksheets[0];
   if (!sheet || sheet.rowCount > 101) throw new Error("The workbook must have a sheet with at most 100 data rows.");
 
