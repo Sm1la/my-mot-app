@@ -318,17 +318,56 @@ img.brand-mark {
   background: #fff;
 }
 .register-search .button { min-height: 36px; }
-.signing-report-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.signing-report-filters .field { min-width: 0; max-width: 100%; }
-.signing-report-filter-actions { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
-.signing-report-download { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-inline-start: auto; }
+.signing-report-filter-panel {
+  padding: clamp(14px, 2vw, 20px);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.signing-report-filter-panel h2 { margin: 0 0 14px; font-size: 16px; }
+.signing-report-filter-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.signing-report-scope, .signing-report-dates { display: grid; gap: 12px; min-width: 0; }
+.signing-report-scope { flex: 1 1 340px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.signing-report-dates { flex: 1.25 1 410px; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); }
+.signing-report-filters .field, .signing-report-filters .field select { min-width: 0; max-width: 100%; }
+.signing-report-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.signing-report-filter-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.signing-report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin: 18px 0 12px;
+}
+.signing-report-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 11px; background: var(--sage); }
+.signing-report-nav .button { min-height: 36px; color: var(--purple-dark); }
+.signing-report-nav .button:hover { background: #fff; }
+.signing-report-nav .button[aria-current="page"] { background: var(--purple); color: #fff; }
+.signing-report-download { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .signing-report-count {
   min-width: 22px;
   padding: 2px 5px;
-  border: 1px solid currentColor;
+  background: #fff3;
   border-radius: 6px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.signing-report-empty { padding: 34px 16px; }
+.signing-report-empty h2 { margin: 0; }
+.signing-report-empty p { margin: 8px auto 0; }
+@media (max-width: 520px) {
+  .signing-report-scope { grid-template-columns: minmax(0, 1fr); }
+  .signing-report-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signing-report-dates .field:first-child { grid-column: 1 / -1; }
 }
 .signing-report-purchasers { margin: 0; padding: 0; list-style: none; }
 .signing-report-purchasers li + li { margin-top: 4px; }

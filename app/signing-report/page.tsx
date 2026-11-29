@@ -28,19 +28,19 @@ export default async function SigningReportPage({ searchParams }: {
     <AppShell mode="demo" directory={directory}>
       <div className="page-wrap">
         <div className="page-heading">
-          <div><h1>Report</h1><p className="page-subtitle">Check which units still need Form 14A signatures.</p></div>
+          <div><h1>Report</h1><p className="page-subtitle">Review Form 14A signing status by company, project, and date.</p></div>
         </div>
-        <SigningReportFilterForm key={JSON.stringify({ ...filterQuery, status: selected })} directory={directory} filters={filters} status={selected} />
-        {filters.error && <p className="form-error" role="alert">{filters.error}</p>}
-        <nav className="signing-report-nav" aria-label="Signing status">
-          {signingLists.map(({ id, label }) => (
-            <Link key={id} className={`button ${id === selected ? "button-primary" : "button-secondary"}`}
-              href={`/signing-report?${new URLSearchParams({ ...filterQuery, status: id })}`}
-              aria-current={id === selected ? "page" : undefined}>
-              {label} <span className="signing-report-count">{id === "signed" ? signedCount : report.length - signedCount}</span>
-            </Link>
-          ))}
-        </nav>
+        <SigningReportFilterForm key={JSON.stringify({ ...filterQuery, status: selected })} directory={directory} filters={filters} status={selected}>
+          <nav className="signing-report-nav" aria-label="Signing status">
+            {signingLists.map(({ id, label }) => (
+              <Link key={id} className="button"
+                href={`/signing-report?${new URLSearchParams({ ...filterQuery, status: id })}`}
+                aria-current={id === selected ? "page" : undefined}>
+                {label} <span className="signing-report-count">{id === "signed" ? signedCount : report.length - signedCount}</span>
+              </Link>
+            ))}
+          </nav>
+        </SigningReportFilterForm>
         {entries.length > 0 ? (
           <div className="table-card register-scroll" role="region" aria-label={`${selectedList.label} MOT files`} tabIndex={0}>
             <table className="project-summary-table" aria-label={`${selectedList.label} MOT files`}>
@@ -60,7 +60,14 @@ export default async function SigningReportPage({ searchParams }: {
               ))}</tbody>
             </table>
           </div>
-        ) : <div className="empty-state"><h2>{selected === "signed" ? "No signed MOT files" : "No unsigned MOT files"}</h2></div>}
+        ) : (
+          <div className="empty-state signing-report-empty">
+            <h2>{filters.error ? "Check your filters" : selected === "signed" ? "No signed MOT files" : "No unsigned MOT files"}</h2>
+            {!filters.error && (filters.company || filters.project || filters.from || filters.to) && (
+              <p>Try another project or date range, or clear the filters to see more results.</p>
+            )}
+          </div>
+        )}
       </div>
     </AppShell>
   );
