@@ -318,6 +318,17 @@ img.brand-mark {
   background: #fff;
 }
 .register-search .button { min-height: 36px; }
+.signing-report-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.signing-report-count {
+  min-width: 22px;
+  padding: 2px 5px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.signing-report-purchasers { margin: 0; padding: 0; list-style: none; }
+.signing-report-purchasers li + li { margin-top: 4px; }
 .save-warnings {
   display: grid;
   justify-items: start;
