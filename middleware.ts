@@ -1,15 +1,17 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createDemoToken, demoCookieName, isDemoToken } from "@/lib/demo-session";
-import { updateSession } from "@/lib/supabase/middleware";
 
-export async function middleware(request: NextRequest) {
+const retiredAuthPaths = new Set(["/login", "/signup", "/forgot-password", "/reset-password", "/auth/callback"]);
+
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (retiredAuthPaths.has(pathname)) return NextResponse.redirect(new URL("/", request.url), 303);
   const trackerRoute = pathname === "/" || pathname === "/activity" || pathname.startsWith("/files/") || pathname.startsWith("/projects/");
   const currentToken = request.cookies.get(demoCookieName)?.value;
   const newToken = trackerRoute && !isDemoToken(currentToken) ? createDemoToken() : null;
   if (newToken) request.cookies.set(demoCookieName, newToken);
 
-  const response = await updateSession(request);
+  const response = NextResponse.next({ request });
   if (newToken) {
     response.cookies.set(demoCookieName, newToken, {
       httpOnly: true,

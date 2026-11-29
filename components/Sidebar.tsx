@@ -4,11 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
-import { signOutAction } from "@/lib/actions/auth";
 import { getProjectBlocks, getPropertyTypes, projectQuery, type BlockId, type PropertyType } from "@/lib/project-blocks";
 import type { ProjectDirectory } from "@/lib/types";
 
-type WorkspaceMode = "demo" | "staff";
+type WorkspaceMode = "demo";
 const WorkspaceContext = createContext<WorkspaceMode | undefined>(undefined);
 
 export function WorkspaceField() {
@@ -24,7 +23,7 @@ type NavigationProps = {
   activePropertyType?: PropertyType;
 };
 
-export function Sidebar({ mode, directory, activeCompanyId, activeProjectId, activeBlockId, activePropertyType }: NavigationProps) {
+export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlockId, activePropertyType }: NavigationProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -84,8 +83,6 @@ export function Sidebar({ mode, directory, activeCompanyId, activeProjectId, act
           </>}
         </nav>
         <div className="sidebar-footer">
-          {mode === "staff" && <form action={signOutAction}><button className="signout-button">↪ Sign out</button></form>}
-          {mode === "demo" && <Link className="signout-button" href="/login" onClick={() => setOpen(false)}>Staff sign-in</Link>}
           <span>Form 14A · Conveyancing</span>
         </div>
       </aside>

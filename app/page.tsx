@@ -10,7 +10,6 @@ import { getProjectDirectory } from "@/lib/data/projects";
 import { formatMonth } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { countSignedPurchasers } from "@/lib/signing";
-import { getCurrentUser } from "@/lib/supabase/server";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
 type SearchParams = Promise<{ status?: string; followup?: string; sort?: string; company?: string; project?: string; block?: string; property?: string; release?: string }>;
@@ -22,12 +21,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const sort = params.sort === "completion" ? "completion" : "recent";
   let allFiles: FileWithPurchasers[];
   let directory: ProjectDirectory;
-  let user: Awaited<ReturnType<typeof getCurrentUser>> = null;
   try {
-    user = await getCurrentUser();
     [allFiles, directory] = await Promise.all([getFiles(), getProjectDirectory()]);
   } catch (error) {
-    return <AppShell mode={user ? "staff" : "demo"}><div className="page-wrap"><div className="page-heading"><div><h1>Property files</h1></div><Link href="/files/new" className="button button-primary">+ New file</Link></div><div className="error-panel"><strong>We couldn’t load your files.</strong><p>{error instanceof Error ? error.message : "Please try again."}</p><Link className="button button-secondary" href="/">Try again</Link></div></div></AppShell>;
+    return <AppShell mode="demo"><div className="page-wrap"><div className="page-heading"><div><h1>Property files</h1></div><Link href="/files/new" className="button button-primary">+ New file</Link></div><div className="error-panel"><strong>We couldn’t load your files.</strong><p>{error instanceof Error ? error.message : "Please try again."}</p><Link className="button button-secondary" href="/">Try again</Link></div></div></AppShell>;
   }
 
   const project = directory.projects.find((item) => item.id === params.project);
@@ -44,7 +41,6 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     if (company) return !!file.project_id && projectsById.get(file.project_id)?.company_id === company.id;
     return true;
   });
-  const workspaceLabel = user?.app_metadata.mot_role === "admin" ? "ADMIN WORKSPACE" : user ? "YOUR WORKSPACE" : null;
   const heading = propertyType?.name ?? block?.name ?? project?.name ?? company?.name ?? "Property files";
   const parent = block && project
     ? { name: propertyType ? block.name : project.name, href: `/${projectQuery(project.id, propertyType ? block.id : undefined)}` }
@@ -69,10 +65,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const openCount = files.filter((file) => file.status === "open").length;
   const followUpCount = files.filter((file) => file.purchasers.some((purchaser) => purchaser.follow_up_needed)).length;
 
-  return <AppShell mode={user ? "staff" : "demo"} directory={directory} activeCompanyId={company?.id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap dashboard-page">
+  return <AppShell mode="demo" directory={directory} activeCompanyId={company?.id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap dashboard-page">
     <div className={`page-heading workspace-heading${company || project ? " workspace-heading-compact" : ""}`}>
       <div className="workspace-heading-content">
-        {parent ? <Link className="back-link" href={parent.href}>← {parent.name}</Link> : !company && workspaceLabel && <span className="eyebrow">{workspaceLabel}</span>}
+        {parent ? <Link className="back-link" href={parent.href}>← {parent.name}</Link> : null}
         <h1>{heading}</h1>
         {!company && <p className="page-subtitle">Track Form 14A (MOT) from receipt to title registration.</p>}
         {!company && !project && <Link href={newFileHref} className="button button-primary"><span className="plus-sign" aria-hidden="true">+</span> New file</Link>}

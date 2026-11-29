@@ -1,6 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { cache } from "react";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -19,16 +18,10 @@ export async function createClient() {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Server Components can't set cookies; middleware handles session refresh
+            // Server Components can't set cookies
           }
         },
       },
     },
   );
 }
-
-export const getCurrentUser = cache(async () => {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  return user;
-});

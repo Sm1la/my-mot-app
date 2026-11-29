@@ -2,22 +2,8 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { demoCookieName, isDemoToken } from "@/lib/demo-session";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
 
 export const getWorkspace = cache(async () => {
-  const user = await getCurrentUser();
-  if (user) {
-    return {
-      supabase: await createClient(),
-      mode: "staff" as const,
-      user,
-      files: "files",
-      projects: "projects",
-      purchasers: "purchasers",
-      owner: { user_id: user.id },
-    };
-  }
-
   const token = (await cookies()).get(demoCookieName)?.value;
   if (!isDemoToken(token)) throw new Error("Open the tracker again to start a demo workspace.");
 

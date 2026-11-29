@@ -10,18 +10,16 @@ import { formatDate } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { countSignedPurchasers } from "@/lib/signing";
 import { toggleFileStatus } from "@/lib/actions/files";
-import { getCurrentUser } from "@/lib/supabase/server";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
 export default async function FileDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const mode = await getCurrentUser() ? "staff" : "demo";
   let file: FileWithPurchasers | null;
   let directory: ProjectDirectory;
   try {
     [file, directory] = await Promise.all([getFile(id), getProjectDirectory()]);
   } catch {
-    return <AppShell mode={mode}><div className="page-wrap"><Link href="/" className="back-link">← Back to files</Link><div className="error-panel"><strong>We couldn’t load this file.</strong><p>Check your connection and try again.</p><Link href={`/files/${id}`} className="button button-secondary">Retry</Link></div></div></AppShell>;
+    return <AppShell mode="demo"><div className="page-wrap"><Link href="/" className="back-link">← Back to files</Link><div className="error-panel"><strong>We couldn’t load this file.</strong><p>Check your connection and try again.</p><Link href={`/files/${id}`} className="button button-secondary">Retry</Link></div></div></AppShell>;
   }
   if (!file) notFound();
 
@@ -30,7 +28,7 @@ export default async function FileDetailPage({ params }: { params: Promise<{ id:
   const propertyType = getPropertyTypes(block?.id).find((item) => item.id === file.property_type);
   const signed = countSignedPurchasers(file);
   const total = file.purchasers.length;
-  return <AppShell mode={mode} directory={directory} activeCompanyId={project?.company_id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap">
+  return <AppShell mode="demo" directory={directory} activeCompanyId={project?.company_id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap">
     <Link href="/" className="back-link">← All files</Link>
     <section className="detail-hero">
       <div className="detail-hero-copy">
