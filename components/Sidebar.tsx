@@ -50,7 +50,7 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
             <span className="nav-icon" aria-hidden="true">◈</span> Outstanding work
           </Link>
           <Link href="/signing-report" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/signing-report" ? "nav-active" : ""}`}>
-            <span className="nav-icon" aria-hidden="true">✓</span> MOT signing report
+            <span className="nav-icon" aria-hidden="true">✓</span> Report
           </Link>
           {directory && <>
             <div className="nav-label company-nav-label">COMPANIES</div>
