@@ -15,7 +15,8 @@ export const getProjectDirectory = cache(async (): Promise<ProjectDirectory> => 
   if (!hasStandardProjects(projects)) {
     const { error } = await supabase.rpc("ensure_standard_projects");
     if (error) throw new Error("Could not prepare the standard projects. Please try again.");
-    const refreshed = await listProjects();
+    // Bypass Next.js request memoization so this read sees the newly inserted projects.
+    const refreshed = await listProjects().abortSignal(new AbortController().signal);
     if (refreshed.error) throw new Error("Could not load projects. Please try again.");
     projects = refreshed.data;
   }
