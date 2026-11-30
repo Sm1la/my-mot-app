@@ -96,10 +96,13 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
   );
 }
 
-export function AppShell({ children, ...navigation }: NavigationProps & { children: React.ReactNode }) {
+export function AppShell({ children, className = "", ...navigation }: NavigationProps & {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <WorkspaceContext.Provider value={navigation.mode}>
-      <div className="app-shell">
+      <div className={`app-shell ${className}`}>
         <Sidebar {...navigation} />
         <main className="main-area">
           {navigation.mode === "demo" && <div className="demo-notice"><strong>Demo workspace</strong><span>Use sample data only. Changes are saved for this browser.</span></div>}

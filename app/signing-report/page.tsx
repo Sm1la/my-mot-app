@@ -5,12 +5,14 @@ import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
 import { formatDate } from "@/lib/dates";
 import { readSigningReportFilters, signingLists, signingReportEntries } from "@/lib/signing-report";
+import "./colour-preview.css";
 
 export default async function SigningReportPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [params, files, directory] = await Promise.all([searchParams, getFiles(), getProjectDirectory()]);
   const selected = params.status === "signed" ? "signed" : "not-signed";
+  const preview = params.theme === "burgundy";
   const filters = readSigningReportFilters(params, directory);
   const report = signingReportEntries(files, directory.projects, filters);
   const entries = report.filter((entry) => entry.status === selected);
@@ -25,16 +27,21 @@ export default async function SigningReportPage({ searchParams }: {
   };
 
   return (
-    <AppShell mode="demo" directory={directory}>
+    <AppShell mode="demo" directory={directory} className={preview ? "burgundy-report-preview" : undefined}>
       <div className="page-wrap">
         <div className="page-heading">
           <div><h1>Report</h1><p className="page-subtitle">Review Form 14A signing status by company, project, and date.</p></div>
+          {preview && (
+            <Link className="button button-secondary" href={`/signing-report?${new URLSearchParams({ ...filterQuery, status: selected })}`}>
+              Exit colour preview
+            </Link>
+          )}
         </div>
-        <SigningReportFilterForm key={JSON.stringify({ ...filterQuery, status: selected })} directory={directory} filters={filters} status={selected}>
+        <SigningReportFilterForm key={JSON.stringify({ ...filterQuery, status: selected })} directory={directory} filters={filters} status={selected} preview={preview}>
           <nav className="signing-report-nav" aria-label="Signing status">
             {signingLists.map(({ id, label }) => (
               <Link key={id} className="button"
-                href={`/signing-report?${new URLSearchParams({ ...filterQuery, status: id })}`}
+                href={`/signing-report?${new URLSearchParams({ ...filterQuery, status: id, ...(preview && { theme: "burgundy" }) })}`}
                 aria-current={id === selected ? "page" : undefined}>
                 {label} <span className="signing-report-count">{id === "signed" ? signedCount : report.length - signedCount}</span>
               </Link>

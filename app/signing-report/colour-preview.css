@@ -1,0 +1,57 @@
+.app-shell.burgundy-report-preview {
+  --ink: #29262b;
+  --muted: #5f5961;
+  --line: #e4dce0;
+  --paper: #f6f3ef;
+  --purple: #70283c;
+  --purple-dark: #542032;
+  --forest: #472530;
+  --sage: #f1e5e9;
+  --shadow: 0 7px 22px #3615260d;
+  --slate: #3e5573;
+  --control-border: #cbbec5;
+  color: var(--ink);
+}
+
+.burgundy-report-preview .sidebar {
+  background: #fdfbf9;
+  border-right-color: var(--line);
+  box-shadow: 5px 0 24px #36152610;
+}
+.burgundy-report-preview .sidebar-navigation { scrollbar-color: #bca6b0 transparent; }
+.burgundy-report-preview .sidebar .nav-label { color: var(--muted); }
+.burgundy-report-preview .sidebar .nav-link {
+  border-color: var(--line);
+  color: var(--forest);
+  box-shadow: 0 1px 2px #36152612;
+}
+.burgundy-report-preview .sidebar .company-nav-link { background: var(--sage); }
+.burgundy-report-preview .sidebar .nav-link:hover { background: #f7edf0; border-color: var(--control-border); }
+.burgundy-report-preview .sidebar .nav-icon { color: var(--purple); }
+.burgundy-report-preview .sidebar .nav-active,
+.burgundy-report-preview .sidebar .nav-active:hover {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: white;
+}
+.burgundy-report-preview .sidebar .nav-active .nav-icon { color: inherit; }
+.burgundy-report-preview .demo-notice {
+  background: #efe9e3;
+  border-color: #e3d9d1;
+  color: var(--muted);
+}
+.burgundy-report-preview .page-heading { flex-wrap: wrap; }
+.burgundy-report-preview .button-primary { box-shadow: 0 3px 8px #70283c29; }
+.burgundy-report-preview .button-secondary { color: var(--purple-dark); border-color: var(--control-border); }
+.burgundy-report-preview .button-secondary:hover { background: #f8eff2; border-color: #ac8896; }
+.burgundy-report-preview .field { color: var(--ink); }
+.burgundy-report-preview .field :is(input, select) { border-color: var(--control-border); color: var(--ink); }
+.burgundy-report-preview .field input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px #70283c24;
+}
+.burgundy-report-preview :is(a, button, select):focus-visible { outline-color: #9f5067; }
+.burgundy-report-preview .project-summary-table thead { background: var(--sage); color: var(--forest); }
+.burgundy-report-preview .project-summary-table tbody tr:nth-child(even):not(.release-year) { background: #fcfaf9; }
+.burgundy-report-preview .project-summary-table tbody td:nth-child(4) { color: var(--slate); }
+.burgundy-report-preview .signing-report-empty { background: #fdfbf9; border-color: var(--control-border); }

@@ -5,11 +5,12 @@ import { useState, type ReactNode } from "react";
 import { signingDateFields, signingLists, type SigningReportFilters } from "@/lib/signing-report";
 import type { ProjectDirectory } from "@/lib/types";
 
-export function SigningReportFilterForm({ directory, filters, status, children }: {
+export function SigningReportFilterForm({ directory, filters, status, children, preview }: {
   directory: ProjectDirectory;
   filters: SigningReportFilters;
   status: (typeof signingLists)[number]["id"];
   children: ReactNode;
+  preview: boolean;
 }) {
   const [company, setCompany] = useState(filters.company?.id ?? "");
   const [project, setProject] = useState(filters.project?.id ?? "");
@@ -18,6 +19,7 @@ export function SigningReportFilterForm({ directory, filters, status, children }
   return (
     <form className="signing-report-filters" method="get">
       <input type="hidden" name="status" value={status} />
+      {preview && <input type="hidden" name="theme" value="burgundy" />}
       <section className="signing-report-filter-panel" aria-labelledby="report-filters-heading">
         <h2 id="report-filters-heading">Filters</h2>
         <div className="signing-report-filter-fields">
@@ -60,7 +62,7 @@ export function SigningReportFilterForm({ directory, filters, status, children }
           <div className="signing-report-filter-buttons">
             <button className="button button-primary">Apply filters</button>
             {(filters.company || filters.project || filters.from || filters.to || filters.error) && (
-              <Link className="button button-secondary" href={`/signing-report?status=${status}`}>Clear filters</Link>
+              <Link className="button button-secondary" href={`/signing-report?status=${status}${preview ? "&theme=burgundy" : ""}`}>Clear filters</Link>
             )}
           </div>
         </div>
