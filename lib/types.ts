@@ -2,6 +2,7 @@ import type { MotMilestoneDates } from "@/lib/milestones";
 import type { BlockId, PropertyType } from "@/lib/project-blocks";
 
 export type FileStatus = "open" | "closed";
+export type RegistrationFilter = "all" | "registered" | "outstanding";
 export type SigningStatus = "pending" | "signed";
 
 export type Company = { id: string; name: string };

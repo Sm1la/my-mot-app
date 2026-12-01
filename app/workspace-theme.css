@@ -285,6 +285,8 @@ img.brand-mark {
   font-weight: 700;
 }
 .company-projects .project-summary-table .project-count-link:hover { background: var(--rose-hover); }
+.registration-summary .project-count-link { color: var(--purple-dark); text-decoration: underline; }
+.registration-summary .project-count-link:hover { color: var(--purple); }
 .register-check { border-color: var(--focus); }
 .register-check[aria-checked=true] { background: #21654c; border-color: #21654c; }
 .company-projects a, .company-projects .project-summary-table a, .release-summary-table a,

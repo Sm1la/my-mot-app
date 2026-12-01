@@ -28,7 +28,7 @@ function RegistrationProgress({ totals }: { totals: Totals }) {
   );
 }
 
-export function RegistrationSummary({ files }: { files: FileWithPurchasers[] }) {
+export function RegistrationSummary({ files, registerHref }: { files: FileWithPurchasers[]; registerHref: string }) {
   const totals = emptyFileTotals();
   for (const file of files) countFile(totals, file);
 
@@ -37,8 +37,12 @@ export function RegistrationSummary({ files }: { files: FileWithPurchasers[] }) 
       <h2 id="registration-summary-heading">Registration summary</h2>
       <dl className="registration-summary-grid">
         <div><dt>Total files</dt><dd>{totals.total}</dd></div>
-        <div><dt>Registered</dt><dd>{totals.registered}</dd></div>
-        <div><dt>Outstanding</dt><dd>{totals.total - totals.registered}</dd></div>
+        <div><dt>Registered</dt><dd>
+          <ProjectCountLink href={`${registerHref}&registration=registered`} label="registered files" value={totals.registered} />
+        </dd></div>
+        <div><dt>Outstanding</dt><dd>
+          <ProjectCountLink href={`${registerHref}&registration=outstanding`} label="files with outstanding registration" value={totals.total - totals.registered} />
+        </dd></div>
         <div><dt>% registered</dt><dd><RegistrationProgress totals={totals} /></dd></div>
       </dl>
       <p className="registration-operational">{totals.open} open · {totals.followUp} need follow-up</p>
@@ -94,24 +98,26 @@ function FileTotalCells({ totals, project }: { totals: FileTotals; project?: Pro
     { label: "total files", value: totals.total, filter: "" },
     { label: "open files", value: totals.open, filter: "&status=open" },
     { label: "files needing follow-up", value: totals.followUp, filter: "&followup=yes" },
+    { label: "registered files", value: totals.registered, filter: "&registration=registered" },
+    { label: "files with outstanding registration", value: totals.total - totals.registered, filter: "&registration=outstanding" },
   ];
 
   return <>
     {counts.map(({ label, value, filter }) => (
       <td key={label}>
         {project ? (
-          <Link
-            className="project-count-link"
-            href={`${registerHref}${filter}#mot-register`}
-            prefetch={false}
-            aria-label={`${project.name}: ${label} (${value})`}
-          >
-            {value}
-          </Link>
+          <ProjectCountLink href={registerHref + filter} label={`${project.name}: ${label}`} value={value} />
         ) : value}
       </td>
     ))}
-    <td>{totals.registered}</td><td>{totals.total - totals.registered}</td>
     <td><RegistrationProgress totals={totals} /></td>
   </>;
+}
+
+function ProjectCountLink({ href, label, value }: { href: string; label: string; value: number }) {
+  return (
+    <Link className="project-count-link" href={`${href}#mot-register`} prefetch={false} aria-label={`${label} (${value})`}>
+      {value}
+    </Link>
+  );
 }

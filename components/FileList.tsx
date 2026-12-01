@@ -4,10 +4,10 @@ import Link from "next/link";
 import { formatDate } from "@/lib/dates";
 import { getLatestMilestone } from "@/lib/milestones";
 import { countSignedPurchasers } from "@/lib/signing";
-import type { FileWithPurchasers } from "@/lib/types";
+import type { FileWithPurchasers, RegistrationFilter } from "@/lib/types";
 
 
-export function FileListControls({ status, followUp, sort, search, companyId, projectId, blockId, propertyType, releaseMonth }: { status: string; followUp: string; sort: string; search: string; companyId?: string; projectId?: string; blockId?: string; propertyType?: string; releaseMonth?: string }) {
+export function FileListControls({ status, followUp, registration, sort, search, companyId, projectId, blockId, propertyType, releaseMonth }: { status: string; followUp: string; registration: RegistrationFilter; sort: string; search: string; companyId?: string; projectId?: string; blockId?: string; propertyType?: string; releaseMonth?: string }) {
   return <form className="list-controls" method="get">
     {companyId && <input type="hidden" name="company" value={companyId} />}
     {projectId && <input type="hidden" name="project" value={projectId} />}
@@ -21,6 +21,16 @@ export function FileListControls({ status, followUp, sort, search, companyId, pr
     </div>
     <label className="filter-select"><span className="sr-only">Filter files by status</span><select name="status" defaultValue={status} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="all">All statuses</option><option value="open">Open files</option><option value="closed">Closed files</option></select></label>
     <label className="filter-select"><span className="sr-only">Filter files by follow-up</span><select name="followup" defaultValue={followUp} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="all">All files</option><option value="yes">Needs follow-up</option></select></label>
+    {projectId && (
+      <label className="filter-select">
+        <span className="sr-only">Filter files by registration</span>
+        <select name="registration" defaultValue={registration} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
+          <option value="all">All registration statuses</option>
+          <option value="registered">Registered</option>
+          <option value="outstanding">Outstanding registration</option>
+        </select>
+      </label>
+    )}
     <label className="filter-select"><span className="sr-only">Sort files</span><select name="sort" defaultValue={sort} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="recent">Most recent</option><option value="completion">Least complete</option></select></label>
   </form>;
 }
