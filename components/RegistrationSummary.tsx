@@ -73,7 +73,7 @@ export function ProjectFileSummaries({ projects, files, companies }: {
             <tr key={project.id}>
               <th scope="row"><Link href={`/${projectQuery(project.id)}`}>{project.name}</Link></th>
               {companies && <td>{companyNames.get(project.company_id) ?? "—"}</td>}
-              <FileTotalCells totals={totalsByProject.get(project.id)!} />
+              <FileTotalCells totals={totalsByProject.get(project.id)!} project={project} />
             </tr>
           ))}
           {companies && unassigned.total > 0 && (
@@ -88,9 +88,29 @@ export function ProjectFileSummaries({ projects, files, companies }: {
   );
 }
 
-function FileTotalCells({ totals }: { totals: FileTotals }) {
+function FileTotalCells({ totals, project }: { totals: FileTotals; project?: Project }) {
+  const registerHref = project ? `/${projectQuery(project.id)}` : "";
+  const counts = [
+    { label: "total files", value: totals.total, filter: "" },
+    { label: "open files", value: totals.open, filter: "&status=open" },
+    { label: "files needing follow-up", value: totals.followUp, filter: "&followup=yes" },
+  ];
+
   return <>
-    <td>{totals.total}</td><td>{totals.open}</td><td>{totals.followUp}</td>
+    {counts.map(({ label, value, filter }) => (
+      <td key={label}>
+        {project ? (
+          <Link
+            className="project-count-link"
+            href={`${registerHref}${filter}#mot-register`}
+            prefetch={false}
+            aria-label={`${project.name}: ${label} (${value})`}
+          >
+            {value}
+          </Link>
+        ) : value}
+      </td>
+    ))}
     <td>{totals.registered}</td><td>{totals.total - totals.registered}</td>
     <td><RegistrationProgress totals={totals} /></td>
   </>;
