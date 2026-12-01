@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/Sidebar";
 import { FileCard, FileListControls } from "@/components/FileList";
 import { ProjectRegister } from "@/components/ProjectRegister";
-import { CompanyProjectSummaries, RegistrationSummary } from "@/components/RegistrationSummary";
+import { ProjectFileSummaries, RegistrationSummary } from "@/components/RegistrationSummary";
 import { TitleReleaseSummary } from "@/components/TitleReleaseSummary";
 import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
@@ -67,9 +67,6 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     const completion = (file: typeof a) => file.purchasers.length ? countSignedPurchasers(file) / file.purchasers.length : 0;
     return completion(a) - completion(b);
   });
-  const openCount = files.filter((file) => file.status === "open").length;
-  const followUpCount = files.filter((file) => file.purchasers.some((purchaser) => purchaser.follow_up_needed)).length;
-
   return <AppShell mode="demo" directory={directory} activeCompanyId={company?.id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap dashboard-page">
     <div className={`page-heading workspace-heading${company || project ? " workspace-heading-compact" : ""}`}>
       <div className="workspace-heading-content">
@@ -87,8 +84,14 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           <Link href={`/projects/new?company=${company.id}`} className="button button-primary"><span className="plus-sign" aria-hidden="true">+</span> Add project</Link>
         </div>
         {companyProjects.length ? (
-          <CompanyProjectSummaries projects={companyProjects} files={files} />
+          <ProjectFileSummaries projects={companyProjects} files={files} />
         ) : <p>No projects yet. Add a project to organize this company’s files.</p>}
+      </section>
+    )}
+    {!company && !project && (
+      <section className="company-projects" aria-labelledby="project-file-totals-heading">
+        <h2 id="project-file-totals-heading">File totals by project</h2>
+        <ProjectFileSummaries projects={directory.projects} files={files} companies={directory.companies} />
       </section>
     )}
     {project && !block && blocks.length > 0 && (
@@ -104,14 +107,9 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </section>
     )}
     {project && <div className="project-overview">
-      <RegistrationSummary files={files} openCount={openCount} followUpCount={followUpCount} />
+      <RegistrationSummary files={files} />
       <TitleReleaseSummary files={files} scopeHref={scopeHref} selectedMonth={releaseMonth} exportHref={`/files/export${projectRegisterQuery}&report=releases${releaseMonth ? `&month=${releaseMonth}` : ""}`} />
     </div>}
-    {!project && <section className="overview-stats" aria-label="File overview">
-      <div className="overview-stat"><span className="stat-icon icon-lavender" aria-hidden="true">▦</span><span><small>Total files</small><strong>{files.length}</strong></span></div>
-      <div className="overview-stat"><span className="stat-icon icon-mint" aria-hidden="true">◷</span><span><small>Open files</small><strong>{openCount}</strong></span></div>
-      <div className="overview-stat"><span className="stat-icon icon-amber" aria-hidden="true">!</span><span><small>Need follow-up</small><strong>{followUpCount}</strong></span></div>
-    </section>}
     <div className={project ? "section-heading register-heading" : "section-heading"} id={project ? "mot-register" : undefined}>
       <div>
         <h2>{project ? "MOT register" : company ? "Property files" : "All files"} <span className="result-count">{filtered.length}</span></h2>

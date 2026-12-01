@@ -273,6 +273,7 @@ img.brand-mark {
 }
 .project-register tbody tr:nth-child(even), .project-summary-table tbody tr:nth-child(even):not(.release-year) { background: var(--surface); }
 .project-register tbody tr:hover { background: var(--rose-hover); }
+.company-projects .project-summary-table { min-width: 610px; font-variant-numeric: tabular-nums; }
 .register-check { border-color: var(--focus); }
 .register-check[aria-checked=true] { background: #21654c; border-color: #21654c; }
 .company-projects a, .company-projects .project-summary-table a, .release-summary-table a,
