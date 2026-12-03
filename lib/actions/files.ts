@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActionWorkspace } from "@/lib/data/workspace";
+import { getProjectDirectory } from "@/lib/data/projects";
+import { movementCompanies } from "@/lib/file-movements";
 import { isCalendarDate } from "@/lib/dates";
 import { motMilestones, type MotMilestoneDates } from "@/lib/milestones";
 import { readPurchaserNames } from "@/lib/purchaser-names";
@@ -77,6 +79,15 @@ export async function createFileAction(_state: ActionState, formData: FormData):
 
   const workspace = await getActionWorkspace(formData);
   const location = readProjectLocation(formData);
+  const movementEntry = formData.get("from") === "movements";
+  if (movementEntry) {
+    const company = String(formData.get("company_id") ?? "");
+    if (!movementCompanies.has(company)) return { error: "Choose a participating company." };
+    const directory = await getProjectDirectory();
+    if (!directory.projects.some((project) => project.id === location.project_id && project.company_id === company)) {
+      return { error: "Choose a project or block for the selected company." };
+    }
+  }
   const duplicate = await duplicateUnitWarning(workspace, unit_no, location);
   if (duplicate.error) return { error: duplicate.error };
   const warnings = dateOrderWarnings(register.values ?? {});
@@ -95,7 +106,8 @@ export async function createFileAction(_state: ActionState, formData: FormData):
   if (error?.code === "23514" && error.message.includes("property_type")) return { error: "Choose Flat or Shop under one of the low-cost blocks." };
   if (error || !fileId) return { error: "We couldn’t save this file. Check your connection and try again." };
   revalidatePath("/");
-  redirect(`/files/${fileId}`);
+  revalidatePath("/file-movements");
+  redirect(`/files/${fileId}${movementEntry ? "#file-movements" : ""}`);
 }
 
 export async function updateFileAction(_state: ActionState, formData: FormData): Promise<ActionState> {

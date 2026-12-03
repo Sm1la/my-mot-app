@@ -7,11 +7,16 @@ import type { ActionState, Company } from "@/lib/types";
 
 const initialState: ActionState = {};
 
-export function ProjectForm({ companies, companyId }: { companies: Company[]; companyId?: string }) {
+export function ProjectForm({ companies, companyId, movementEntry = false }: {
+  companies: Company[];
+  companyId?: string;
+  movementEntry?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(createProjectAction, initialState);
   return (
     <form action={formAction} className="form-card form-stack">
       <WorkspaceField />
+      {movementEntry && <input type="hidden" name="from" value="movements" />}
       <label className="field">
         <span>Company</span>
         <select name="company_id" defaultValue={companyId ?? ""} required>

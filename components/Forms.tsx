@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useActionState, useState } from "react";
 import { WorkspaceField } from "@/components/Sidebar";
 import { SaveWarnings, submitWithWarnings } from "@/components/SaveWarnings";
@@ -7,6 +8,7 @@ import { addPurchaserAction, updatePurchaserAction } from "@/lib/actions/purchas
 import { createFileAction, deleteFileAction, updateFileAction } from "@/lib/actions/files";
 import { deletePurchaserAction } from "@/lib/actions/purchasers";
 import { getProjectBlocks, getPropertyTypes, type BlockId, type PropertyType } from "@/lib/project-blocks";
+import { movementCompanies } from "@/lib/file-movements";
 import type { ActionState, ProjectDirectory, Purchaser, TransferFile } from "@/lib/types";
 
 const initialState: ActionState = {};
@@ -22,27 +24,54 @@ function PurchaserNameFields({ count, optional }: { count: number; optional?: bo
   </div>;
 }
 
-export function FileForm({ file, directory, projectId, blockId, propertyType, locationLabel }: { file?: TransferFile; directory: ProjectDirectory; projectId?: string; blockId?: BlockId; propertyType?: PropertyType; locationLabel?: string }) {
+export function FileForm({ file, directory, projectId, blockId, propertyType, locationLabel, movementEntry = false, companyId }: {
+  file?: TransferFile;
+  directory: ProjectDirectory;
+  projectId?: string;
+  blockId?: BlockId;
+  propertyType?: PropertyType;
+  locationLabel?: string;
+  movementEntry?: boolean;
+  companyId?: string;
+}) {
   const action = file ? updateFileAction : createFileAction;
   const [state, formAction, pending] = useActionState(action, initialState);
   const [purchaserCount, setPurchaserCount] = useState(3);
+  const [company, setCompany] = useState(companyId ?? "");
   const selectedProject = file?.project_id ?? projectId;
   const selectedBlock = file?.block_id ?? blockId;
   const selectedType = file?.property_type ?? propertyType;
   const selectedLocation = [selectedProject, selectedBlock, selectedType].filter(Boolean).join(":");
+  const companies = movementEntry ? directory.companies.filter((item) => item.id === company) : directory.companies;
+  const hasProjects = !movementEntry || directory.projects.some((item) => item.company_id === company);
+  const unitField = <label className="field"><span>Unit No. <b>*</b></span>
+    <input name="unit_no" defaultValue={file?.unit_no || file?.file_ref || ""} required maxLength={80} disabled={!hasProjects} />
+  </label>;
   return (
     <form action={formAction} onSubmit={(event) => submitWithWarnings(event, formAction)} className="form-stack">
       <WorkspaceField />
       {file && <input type="hidden" name="id" value={file.id} />}
-      <label className="field"><span>Unit No. <b>*</b></span><input name="unit_no" defaultValue={file?.unit_no || file?.file_ref || ""} required maxLength={80} /></label>
+      {movementEntry && <>
+        <input type="hidden" name="from" value="movements" />
+        <label className="field"><span>Company <b>*</b></span>
+          <select name="company_id" required value={company} onChange={(event) => setCompany(event.target.value)}>
+            <option value="" disabled>Choose a company</option>
+            {directory.companies.filter((item) => movementCompanies.has(item.id)).map((item) => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
+          </select>
+        </label>
+      </>}
+      {!movementEntry && unitField}
       {locationLabel ? <>
         <input type="hidden" name="project_location" value={selectedLocation} />
         <label className="field"><span>Project or block</span><input value={locationLabel} readOnly /></label>
       </> : <label className="field">
-        <span>Project or block <em>Optional</em></span>
-        <select name="project_location" defaultValue={selectedLocation}>
-          <option value="">No project</option>
-          {directory.companies.map((company) => {
+        <span>Project or block {movementEntry ? <b>*</b> : <em>Optional</em>}</span>
+        <select key={company} name="project_location" defaultValue={!movementEntry || company === companyId ? selectedLocation : ""}
+          required={movementEntry} disabled={!hasProjects}>
+          <option value="">{movementEntry ? "Choose a project or block" : "No project"}</option>
+          {companies.map((company) => {
             const projects = directory.projects.filter((project) => project.company_id === company.id);
             if (!projects.length) return null;
             return <optgroup key={company.id} label={company.name}>
@@ -57,26 +86,37 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
           })}
         </select>
       </label>}
-      {!file && <>
-        <PurchaserNameFields count={purchaserCount} optional />
-        <div className="batch-purchaser-actions">
-          <button type="button" className="button button-secondary" onClick={() => setPurchaserCount((count) => count + 1)}>+ Add another name</button>
+      {movementEntry && unitField}
+      {movementEntry && company && !hasProjects && (
+        <div>
+          <p className="page-subtitle">Add a project for this company first.</p>
+          <Link className="button button-secondary" href={`/projects/new?${new URLSearchParams({ company, from: "movements" })}`}>Add project</Link>
         </div>
-      </>}
-      <div className="register-fields">
-        <label className="field"><span>SPA Date <em>Optional</em></span><input name="spa_date" type="date" min="0001-01-01" max="9999-12-31" defaultValue={file?.spa_date ?? ""} /></label>
-        <label className="field"><span>Title No. <em>Optional</em></span><input name="title_no" defaultValue={file?.title_no ?? ""} maxLength={120} /></label>
-        <label className="field"><span>MOT Lawyer <em>Optional</em></span><input name="lawyer_name" defaultValue={file?.lawyer_name ?? ""} maxLength={180} /></label>
+      )}
+      {!movementEntry && <>
         {!file && <>
-          <label className="field"><span>MOT Received Date <em>Optional</em></span><input name="mot_received_on" type="date" min="0001-01-01" max="9999-12-31" /></label>
-          <label className="field"><span>Date Released Title <em>Optional</em></span><input name="title_released_on" type="date" min="0001-01-01" max="9999-12-31" /></label>
+          <PurchaserNameFields count={purchaserCount} optional />
+          <div className="batch-purchaser-actions">
+            <button type="button" className="button button-secondary" onClick={() => setPurchaserCount((count) => count + 1)}>+ Add another name</button>
+          </div>
         </>}
-      </div>
-      <label className="field"><span>Remarks <em>Optional</em></span><textarea name="notes" defaultValue={file?.notes ?? ""} rows={4} maxLength={2000} /></label>
+        <div className="register-fields">
+          <label className="field"><span>SPA Date <em>Optional</em></span><input name="spa_date" type="date" min="0001-01-01" max="9999-12-31" defaultValue={file?.spa_date ?? ""} /></label>
+          <label className="field"><span>Title No. <em>Optional</em></span><input name="title_no" defaultValue={file?.title_no ?? ""} maxLength={120} /></label>
+          <label className="field"><span>MOT Lawyer <em>Optional</em></span><input name="lawyer_name" defaultValue={file?.lawyer_name ?? ""} maxLength={180} /></label>
+          {!file && <>
+            <label className="field"><span>MOT Received Date <em>Optional</em></span><input name="mot_received_on" type="date" min="0001-01-01" max="9999-12-31" /></label>
+            <label className="field"><span>Date Released Title <em>Optional</em></span><input name="title_released_on" type="date" min="0001-01-01" max="9999-12-31" /></label>
+          </>}
+        </div>
+        <label className="field"><span>Remarks <em>Optional</em></span><textarea name="notes" defaultValue={file?.notes ?? ""} rows={4} maxLength={2000} /></label>
+      </>}
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       {state.success && <p className="form-success" role="status">Changes saved.</p>}
       <SaveWarnings state={state} pending={pending} />
-      <div className="form-actions"><button className="button button-primary" disabled={pending}>{pending ? "Saving…" : file ? "Save changes" : "Create file"}</button></div>
+      <div className="form-actions"><button className="button button-primary" disabled={pending || !hasProjects}>
+        {pending ? "Saving…" : movementEntry ? "Save unit" : file ? "Save changes" : "Create file"}
+      </button></div>
     </form>
   );
 }
