@@ -8,7 +8,7 @@ import { addPurchaserAction, updatePurchaserAction } from "@/lib/actions/purchas
 import { createFileAction, deleteFileAction, updateFileAction } from "@/lib/actions/files";
 import { deletePurchaserAction } from "@/lib/actions/purchasers";
 import { getProjectBlocks, getPropertyTypes, type BlockId, type PropertyType } from "@/lib/project-blocks";
-import { movementCompanies } from "@/lib/file-movements";
+import { canAddMovementUnit, movementCompanies } from "@/lib/file-movements";
 import type { ActionState, ProjectDirectory, Purchaser, TransferFile } from "@/lib/types";
 
 const initialState: ActionState = {};
@@ -43,7 +43,8 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
   const selectedType = file?.property_type ?? propertyType;
   const selectedLocation = [selectedProject, selectedBlock, selectedType].filter(Boolean).join(":");
   const companies = movementEntry ? directory.companies.filter((item) => item.id === company) : directory.companies;
-  const hasProjects = !movementEntry || directory.projects.some((item) => item.company_id === company);
+  const projects = movementEntry ? directory.projects.filter(canAddMovementUnit) : directory.projects;
+  const hasProjects = !movementEntry || projects.some((item) => item.company_id === company);
   const unitField = <label className="field"><span>Unit No. <b>*</b></span>
     <input name="unit_no" defaultValue={file?.unit_no || file?.file_ref || ""} required maxLength={80} disabled={!hasProjects} />
   </label>;
@@ -72,10 +73,10 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
           required={movementEntry} disabled={!hasProjects}>
           <option value="">{movementEntry ? "Choose a project or block" : "No project"}</option>
           {companies.map((company) => {
-            const projects = directory.projects.filter((project) => project.company_id === company.id);
-            if (!projects.length) return null;
+            const companyProjects = projects.filter((project) => project.company_id === company.id);
+            if (!companyProjects.length) return null;
             return <optgroup key={company.id} label={company.name}>
-              {projects.map((project) => <Fragment key={project.id}>
+              {companyProjects.map((project) => <Fragment key={project.id}>
                 <option value={project.id}>{project.name}</option>
                 {getProjectBlocks(project).map((block) => <Fragment key={block.id}>
                   <option value={`${project.id}:${block.id}`}>{project.name} / {block.name}</option>
@@ -87,12 +88,14 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
         </select>
       </label>}
       {movementEntry && unitField}
-      {movementEntry && company && !hasProjects && (
+      {movementEntry && company && !hasProjects && (company === "selayang-mulia" ? (
+        <p className="form-error" role="alert">Low Cost Flat &amp; Shop is unavailable. Refresh the page to try again.</p>
+      ) : (
         <div>
           <p className="page-subtitle">Add a project for this company first.</p>
           <Link className="button button-secondary" href={`/projects/new?${new URLSearchParams({ company, from: "movements" })}`}>Add project</Link>
         </div>
-      )}
+      ))}
       {!movementEntry && <>
         {!file && <>
           <PurchaserNameFields count={purchaserCount} optional />

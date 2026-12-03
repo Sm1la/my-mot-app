@@ -1,5 +1,10 @@
 import type { Project } from "@/lib/types";
 
+const lowCostFlatAndShop = { company: "selayang-mulia", name: "Low Cost Flat and Shop", blocks: [
+  { id: "mawar", name: "Block A (Mawar)" },
+  { id: "teratai", name: "Block B (Teratai)" },
+] } as const;
+
 const standardProjects = [
   { company: "selangor-properties", name: "Aira Residence Damansara", blocks: [
     { id: "tower-a", name: "Tower A" },
@@ -8,10 +13,7 @@ const standardProjects = [
   { company: "selayang-mulia", name: "Phase 1", blocks: [] },
   { company: "selayang-mulia", name: "Phase 1B", blocks: [] },
   { company: "selayang-mulia", name: "Phase 1C", blocks: [] },
-  { company: "selayang-mulia", name: "Low Cost Flat and Shop", blocks: [
-    { id: "mawar", name: "Block A (Mawar)" },
-    { id: "teratai", name: "Block B (Teratai)" },
-  ] },
+  lowCostFlatAndShop,
 ] as const;
 
 type StandardProject = (typeof standardProjects)[number];
@@ -21,6 +23,10 @@ export type PropertyType = (typeof propertyTypes)[number]["id"];
 
 function matchesProject(project: Project, standard: StandardProject) {
   return project.company_id === standard.company && project.name.trim().toLowerCase() === standard.name.toLowerCase();
+}
+
+export function isLowCostFlatAndShop(project: Project) {
+  return matchesProject(project, lowCostFlatAndShop);
 }
 
 export function hasStandardProjects(projects: Project[]) {

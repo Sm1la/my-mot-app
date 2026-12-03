@@ -1,4 +1,12 @@
+import { isLowCostFlatAndShop } from "@/lib/project-blocks";
+import type { Project } from "@/lib/types";
+
 export const movementCompanies = new Set(["selangor-properties", "selayang-mulia", "keruan-jaya"]);
+
+export function canAddMovementUnit(project: Project) {
+  return movementCompanies.has(project.company_id) &&
+    (project.company_id !== "selayang-mulia" || isLowCostFlatAndShop(project));
+}
 
 export type FileMovement = {
   id: string;

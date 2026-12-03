@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActionWorkspace } from "@/lib/data/workspace";
 import { getProjectDirectory } from "@/lib/data/projects";
-import { movementCompanies } from "@/lib/file-movements";
+import { canAddMovementUnit, movementCompanies } from "@/lib/file-movements";
 import { isCalendarDate } from "@/lib/dates";
 import { motMilestones, type MotMilestoneDates } from "@/lib/milestones";
 import { readPurchaserNames } from "@/lib/purchaser-names";
@@ -84,9 +84,11 @@ export async function createFileAction(_state: ActionState, formData: FormData):
     const company = String(formData.get("company_id") ?? "");
     if (!movementCompanies.has(company)) return { error: "Choose a participating company." };
     const directory = await getProjectDirectory();
-    if (!directory.projects.some((project) => project.id === location.project_id && project.company_id === company)) {
+    const project = directory.projects.find((item) => item.id === location.project_id && item.company_id === company);
+    if (!project) {
       return { error: "Choose a project or block for the selected company." };
     }
+    if (!canAddMovementUnit(project)) return { error: "Choose Low Cost Flat & Shop for Selayang Mulia." };
   }
   const duplicate = await duplicateUnitWarning(workspace, unit_no, location);
   if (duplicate.error) return { error: duplicate.error };
