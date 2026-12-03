@@ -57,7 +57,7 @@ export default async function FileMovementsPage({ searchParams }: {
     <AppShell mode="demo" directory={directory}>
       <div className="page-wrap">
         <div className="page-heading">
-          <div><h1>File movements</h1><p className="page-subtitle">Track who has each physical file, when it is due back, and when it was returned.</p></div>
+          <div><h1>File movements</h1><p className="page-subtitle">Track when each physical file goes out and comes back.</p></div>
           <Link className="button button-primary"
             href={`/files/new?${new URLSearchParams({ from: "movements", ...(company && { company }) })}`}>+ Add unit</Link>
         </div>

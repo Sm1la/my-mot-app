@@ -17,27 +17,19 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
   const movementId = value("movement_id");
   const direction = value("direction");
   const date = value("movement_date");
-  const person = value("person");
   const note = value("note");
-  const due = value("due_on");
   if (!uuid.test(fileId) || (movementId && !uuid.test(movementId)) || !["in", "out"].includes(direction)) {
     return { error: "Choose a valid file and movement." };
   }
   if (!isCalendarDate(date) || date > movementToday()) return { error: "Enter a movement date on or before today." };
-  if (direction === "out" && (!person || person.length > 180)) {
-    return { error: "Enter a name or department (up to 180 characters)." };
-  }
-  if (note.length > 500) return { error: "Keep the purpose or note to 500 characters or fewer." };
-  if (direction === "out" && due && (!isCalendarDate(due) || due < date)) {
-    return { error: "Expected return must be on or after the date out." };
-  }
+  if (note.length > 500) return { error: "Keep remarks or return notes to 500 characters or fewer." };
 
   try {
     const { supabase } = await getActionWorkspace(formData);
     const intake = { in_on: date, return_note: note || null };
     const table = supabase.from("demo_file_movements");
     const result = direction === "out"
-      ? await table.insert({ file_id: fileId, out_on: date, holder: person, purpose: note || null, due_on: due || null })
+      ? await table.insert({ file_id: fileId, out_on: date, purpose: note || null })
       : movementId
         ? await table.update(intake).eq("id", movementId).eq("file_id", fileId).is("in_on", null).select("id").maybeSingle()
         : await table.insert({ file_id: fileId, ...intake });

@@ -19,6 +19,7 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
   currentOnly?: boolean;
 }) {
   if (!movements.length) return <p className="movement-empty">No movements to show.</p>;
+  const hasDueDates = movements.some((movement) => movement.due_on !== null);
 
   return (
     <div className="table-card register-scroll" role="region" aria-label="File movement records" tabIndex={0}>
@@ -27,8 +28,8 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
           {unitLinks && <th scope="col">Unit / Project</th>}
           <th scope="col">Status</th>
           <th scope="col">Date out</th>
-          <th scope="col">Handed to</th>
-          <th scope="col">Expected return</th>
+          <th scope="col">Remarks</th>
+          {hasDueDates && <th scope="col">Expected return</th>}
           {!currentOnly && <><th scope="col">Date in</th><th scope="col">Return details</th></>}
         </tr></thead>
         <tbody>{movements.map((movement) => {
@@ -49,8 +50,11 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
                 )}
               </td>
               <td className="register-date"><MovementDate date={movement.out_on} /></td>
-              <td>{movement.holder || "—"}{movement.purpose && <small>{movement.purpose}</small>}</td>
-              <td className="register-date"><MovementDate date={movement.due_on} /></td>
+              <td>
+                {movement.purpose || (movement.holder ? null : "—")}
+                {movement.holder && <small>Handed to {movement.holder}</small>}
+              </td>
+              {hasDueDates && <td className="register-date"><MovementDate date={movement.due_on} /></td>}
               {!currentOnly && <>
                 <td className="register-date"><MovementDate date={movement.in_on} /></td>
                 <td>

@@ -23,16 +23,10 @@ export function FileMovementForm({ fileId, direction, today, openMovement }: {
         <input type="hidden" name="direction" value={direction} />
         {openMovement && <input type="hidden" name="movement_id" value={openMovement.id} />}
         <fieldset disabled={pending} className="movement-fields">
-          {isOut && <label className="field"><span>Handed to</span>
-            <input name="person" type="text" maxLength={180} required />
-          </label>}
           <label className="field"><span>{isOut ? "Date out" : "Date in"}</span>
             <input name="movement_date" type="date" defaultValue={today} min={openMovement?.outOn ?? "0001-01-01"} max={today} required />
           </label>
-          {isOut && <label className="field"><span>Expected return <em>Optional</em></span>
-            <input name="due_on" type="date" min="0001-01-01" max="9999-12-31" />
-          </label>}
-          <label className="field movement-note"><span>{isOut ? "Purpose" : "Return note"} <em>Optional</em></span>
+          <label className="field movement-note"><span>{isOut ? "Remarks" : "Return note"} <em>Optional</em></span>
             <textarea name="note" rows={2} maxLength={500} />
           </label>
         </fieldset>
