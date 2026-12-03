@@ -29,7 +29,7 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
           <th scope="col">Date out</th>
           <th scope="col">Handed to</th>
           <th scope="col">Expected return</th>
-          {!currentOnly && <><th scope="col">Date in</th><th scope="col">Received by</th></>}
+          {!currentOnly && <><th scope="col">Date in</th><th scope="col">Return details</th></>}
         </tr></thead>
         <tbody>{movements.map((movement) => {
           const hasUnitLink = unitLinks?.has(movement.file_id);
@@ -53,7 +53,10 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
               <td className="register-date"><MovementDate date={movement.due_on} /></td>
               {!currentOnly && <>
                 <td className="register-date"><MovementDate date={movement.in_on} /></td>
-                <td>{movement.received_by || "—"}{movement.return_note && <small>{movement.return_note}</small>}</td>
+                <td>
+                  {movement.return_note || (movement.received_by ? null : "—")}
+                  {movement.received_by && <small>Received by {movement.received_by}</small>}
+                </td>
               </>}
             </tr>
           );

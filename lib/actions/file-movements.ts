@@ -24,7 +24,9 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
     return { error: "Choose a valid file and movement." };
   }
   if (!isCalendarDate(date) || date > movementToday()) return { error: "Enter a movement date on or before today." };
-  if (!person || person.length > 180) return { error: "Enter a name or department (up to 180 characters)." };
+  if (direction === "out" && (!person || person.length > 180)) {
+    return { error: "Enter a name or department (up to 180 characters)." };
+  }
   if (note.length > 500) return { error: "Keep the purpose or note to 500 characters or fewer." };
   if (direction === "out" && due && (!isCalendarDate(due) || due < date)) {
     return { error: "Expected return must be on or after the date out." };
@@ -32,7 +34,7 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
 
   try {
     const { supabase } = await getActionWorkspace(formData);
-    const intake = { in_on: date, received_by: person, return_note: note || null };
+    const intake = { in_on: date, return_note: note || null };
     const table = supabase.from("demo_file_movements");
     const result = direction === "out"
       ? await table.insert({ file_id: fileId, out_on: date, holder: person, purpose: note || null, due_on: due || null })
