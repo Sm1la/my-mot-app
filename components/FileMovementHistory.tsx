@@ -12,10 +12,9 @@ function MovementDate({ date }: { date: string | null }) {
   return date ? <time dateTime={date}>{formatDate(date)}</time> : "—";
 }
 
-export function FileMovementHistory({ movements, today, companyNames, unitLinks, currentOnly = false }: {
+export function FileMovementHistory({ movements, today, unitLinks, currentOnly = false }: {
   movements: FileMovement[];
   today: string;
-  companyNames?: Map<string, string>;
   unitLinks?: Set<string>;
   currentOnly?: boolean;
 }) {
@@ -25,7 +24,7 @@ export function FileMovementHistory({ movements, today, companyNames, unitLinks,
     <div className="table-card register-scroll" role="region" aria-label="File movement records" tabIndex={0}>
       <table className="project-summary-table movement-table">
         <thead><tr>
-          {companyNames && <th scope="col">Unit / Project</th>}
+          {unitLinks && <th scope="col">Unit / Project</th>}
           <th scope="col">Status</th>
           <th scope="col">Date out</th>
           <th scope="col">Handed to</th>
@@ -36,11 +35,11 @@ export function FileMovementHistory({ movements, today, companyNames, unitLinks,
           const hasUnitLink = unitLinks?.has(movement.file_id);
           return (
             <tr key={movement.id}>
-              {companyNames && <th scope="row">
+              {unitLinks && <th scope="row">
                 {hasUnitLink
                   ? <Link className="project-detail-link" href={`/files/${movement.file_id}#file-movements`}>{movement.unit_label}</Link>
                   : <span>{movement.unit_label}</span>}
-                <small>{movement.project_name} · {companyNames.get(movement.company_id)}</small>
+                <small>{movement.project_name}</small>
               </th>}
               <td>
                 <MovementBadge status={movementStatus(movement, today)} />

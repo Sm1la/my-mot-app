@@ -18,12 +18,12 @@ export default async function FileMovementsPage({ searchParams }: {
 }) {
   const [params, directory, history] = await Promise.all([searchParams, getProjectDirectory(), getFileMovements()]);
   const companies = directory.companies.filter((company) => movementCompanies.has(company.id));
-  const companyNames = new Map(companies.map((company) => [company.id, company.name]));
-  const company = companyNames.has(params.company ?? "") ? params.company : undefined;
+  const companyIds = new Set(companies.map((company) => company.id));
+  const company = companyIds.has(params.company ?? "") ? params.company : undefined;
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const unitQuery = search.toLocaleLowerCase();
   const view = views.find((item) => item.id === params.view)?.id ?? "out";
-  const projects = new Map(directory.projects.filter((project) => companyNames.has(project.company_id)).map((project) => [project.id, project]));
+  const projects = new Map(directory.projects.filter((project) => companyIds.has(project.company_id)).map((project) => [project.id, project]));
   const units = await getMovementUnits([...projects.keys()]);
   const unitLinks = new Set(units.map((unit) => unit.id));
   const today = movementToday();
@@ -49,6 +49,9 @@ export default async function FileMovementsPage({ searchParams }: {
   });
   const counts = { out: currentlyOut.length, overdue: overdue.length, history: matchingHistory.length, units: matchingUnits.length };
   const emptyMessages = { out: "No files are currently out", overdue: "No files are overdue", history: "No movements recorded", units: "No units match these filters" };
+  const visibleCompanies = company ? companies.filter((item) => item.id === company) : companies;
+  const activeMovements = view === "history" ? matchingHistory : view === "overdue" ? overdue : currentlyOut;
+  const query = { view, ...(search && { q: search }) };
 
   return (
     <AppShell mode="demo" directory={directory}>
@@ -56,17 +59,22 @@ export default async function FileMovementsPage({ searchParams }: {
         <div className="page-heading">
           <div><h1>File movements</h1><p className="page-subtitle">Track who has each physical file, when it is due back, and when it was returned.</p></div>
         </div>
+        <nav className="movement-company-nav" aria-label="File movement companies">
+          <Link className="button button-secondary" href={`/file-movements?${new URLSearchParams(query)}`}
+            aria-current={!company ? "page" : undefined}>All companies</Link>
+          {companies.map((item) => (
+            <Link key={item.id} className="button button-secondary"
+              href={`/file-movements?${new URLSearchParams({ ...query, company: item.id })}`}
+              aria-current={company === item.id ? "page" : undefined}>{item.name}</Link>
+          ))}
+        </nav>
         <form className="history-filters" method="get">
           <input type="hidden" name="view" value={view} />
-          <label className="field"><span>Company</span>
-            <select name="company" defaultValue={company ?? ""}>
-              <option value="">All participating companies</option>
-              {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          <label className="field"><span>Unit No.</span><input name="q" type="search" defaultValue={search} maxLength={80} /></label>
-          <button className="button button-primary">Apply filters</button>
-          {(company || search) && <Link className="button button-secondary" href={`/file-movements?view=${view}`}>Clear filters</Link>}
+          {company && <input type="hidden" name="company" value={company} />}
+          <label className="field"><span>Unit No.</span><input key={`${company ?? ""}:${view}:${search}`} name="q" type="search" defaultValue={search} maxLength={80} /></label>
+          <button className="button button-primary">Search</button>
+          {search && <Link className="button button-secondary"
+            href={`/file-movements?${new URLSearchParams({ view, ...(company && { company }) })}`}>Clear search</Link>}
         </form>
         <nav className="movement-views" aria-label="File movement views">
           {views.map(({ id, label }) => (
@@ -82,27 +90,36 @@ export default async function FileMovementsPage({ searchParams }: {
             <h2>{emptyMessages[view]}</h2>
             {view === "out" && <p>Open All units to record a checkout.</p>}
           </div>
-        ) : view === "units" ? (
-          <div className="table-card register-scroll" role="region" aria-label="Units for file movements" tabIndex={0}>
-            <table className="project-summary-table movement-table">
-              <thead><tr><th scope="col">Unit No.</th><th scope="col">Company</th><th scope="col">Project</th><th scope="col">File status</th><th scope="col">Action</th></tr></thead>
-              <tbody>{matchingUnits.map(({ unit, label, project, location }) => {
-                const movement = latestByUnit.get(unit.id);
-                const href = `/files/${unit.id}#file-movements`;
-                return <tr key={unit.id}>
-                  <th scope="row"><Link className="project-detail-link" href={href}>{label}</Link></th>
-                  <td>{companyNames.get(project.company_id)}</td>
-                  <td>{location}</td>
-                  <td><MovementBadge status={movementStatus(movement, today)} /></td>
-                  <td><Link className="project-detail-link" href={href}>{movement && !movement.in_on ? "Record in" : "Record movement"}</Link></td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </div>
-        ) : (
-          <FileMovementHistory movements={view === "history" ? matchingHistory : view === "overdue" ? overdue : currentlyOut}
-            today={today} companyNames={companyNames} unitLinks={unitLinks} currentOnly={view !== "history"} />
-        )}
+        ) : visibleCompanies.map((item) => {
+          const companyUnits = view === "units" ? matchingUnits.filter(({ project }) => project.company_id === item.id) : [];
+          const companyMovements = view === "units" ? [] : activeMovements.filter((movement) => movement.company_id === item.id);
+          if (!companyUnits.length && !companyMovements.length) return null;
+          const headingId = `movement-company-${item.id}`;
+          return (
+            <section key={item.id} className="movement-company-section" aria-labelledby={headingId}>
+              <h2 id={headingId}>{item.name}</h2>
+              {view === "units" ? (
+                <div className="table-card register-scroll" role="region" aria-label={`Units for ${item.name}`} tabIndex={0}>
+                  <table className="project-summary-table movement-table">
+                    <thead><tr><th scope="col">Unit No.</th><th scope="col">Project</th><th scope="col">File status</th><th scope="col">Action</th></tr></thead>
+                    <tbody>{companyUnits.map(({ unit, label, location }) => {
+                      const movement = latestByUnit.get(unit.id);
+                      const href = `/files/${unit.id}#file-movements`;
+                      return <tr key={unit.id}>
+                        <th scope="row"><Link className="project-detail-link" href={href}>{label}</Link></th>
+                        <td>{location}</td>
+                        <td><MovementBadge status={movementStatus(movement, today)} /></td>
+                        <td><Link className="project-detail-link" href={href}>{movement && !movement.in_on ? "Record in" : "Record movement"}</Link></td>
+                      </tr>;
+                    })}</tbody>
+                  </table>
+                </div>
+              ) : (
+                <FileMovementHistory movements={companyMovements} today={today} unitLinks={unitLinks} currentOnly={view !== "history"} />
+              )}
+            </section>
+          );
+        })}
       </div>
     </AppShell>
   );
