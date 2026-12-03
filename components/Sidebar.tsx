@@ -78,6 +78,9 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
           <Link href="/" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/" && !activeCompanyId ? "nav-active" : ""}`}>
             <span className="nav-icon">▦</span> All files
           </Link>
+          <Link href="/file-movements" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/file-movements" ? "nav-active" : ""}`}>
+            <span className="nav-icon" aria-hidden="true">⇄</span> File movements
+          </Link>
           <Link href="/activity" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/activity" ? "nav-active" : ""}`}>
             <span className="nav-icon" aria-hidden="true">◷</span> Activity history
           </Link>
