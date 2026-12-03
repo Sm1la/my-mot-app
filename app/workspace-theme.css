@@ -406,6 +406,7 @@ img.brand-mark {
 }
 .movement-company-section + .movement-company-section { margin-top: 22px; }
 .movement-company-section h2 { margin: 0 0 8px; font-size: 16px; color: var(--forest); }
+.movement-save-confirmation { margin: 0 0 16px; color: var(--slate); }
 .movement-editor {
   margin-bottom: 10px;
   padding: 12px;

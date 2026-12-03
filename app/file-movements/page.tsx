@@ -14,7 +14,7 @@ const views = [
 ] as const;
 
 export default async function FileMovementsPage({ searchParams }: {
-  searchParams: Promise<{ company?: string; q?: string; view?: string }>;
+  searchParams: Promise<{ company?: string; q?: string; view?: string; recorded?: string }>;
 }) {
   const [params, directory, history] = await Promise.all([searchParams, getProjectDirectory(), getFileMovements()]);
   const companies = directory.companies.filter((company) => movementCompanies.has(company.id));
@@ -23,6 +23,9 @@ export default async function FileMovementsPage({ searchParams }: {
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const unitQuery = search.toLocaleLowerCase();
   const view = views.find((item) => item.id === params.view)?.id ?? "out";
+  const recorded = view === "units" && params.recorded
+    ? history.find((movement) => movement.id === params.recorded && movement.company_id === company && movement.in_on)
+    : undefined;
   const projects = new Map(directory.projects.filter((project) => companyIds.has(project.company_id)).map((project) => [project.id, project]));
   const units = await getMovementUnits([...projects.keys()]);
   const unitLinks = new Set(units.map((unit) => unit.id));
@@ -70,6 +73,9 @@ export default async function FileMovementsPage({ searchParams }: {
               aria-current={company === item.id ? "page" : undefined}>{item.name}</Link>
           ))}
         </nav>
+        {recorded && <p className="movement-save-confirmation" role="status">
+          Unit <strong>{recorded.unit_label}</strong> recorded in.
+        </p>}
         <form className="history-filters" method="get">
           <input type="hidden" name="view" value={view} />
           {company && <input type="hidden" name="company" value={company} />}
