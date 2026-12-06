@@ -3,11 +3,13 @@ import { AppShell } from "@/components/Sidebar";
 import { FileMovementHistory, MovementBadge } from "@/components/FileMovementHistory";
 import { getFileMovements, getMovementUnits } from "@/lib/data/file-movements";
 import { getProjectDirectory } from "@/lib/data/projects";
+import { formatDate } from "@/lib/dates";
 import { movementCompanies, movementStatus, movementToday, type FileMovement } from "@/lib/file-movements";
 import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
 
 const views = [
   { id: "out", label: "Currently out" },
+  { id: "in", label: "Files in office" },
   { id: "overdue", label: "Overdue" },
   { id: "history", label: "Movement history" },
   { id: "units", label: "All units" },
@@ -48,11 +50,14 @@ export default async function FileMovementsPage({ searchParams }: {
     const block = getProjectBlocks(project).find((item) => item.id === unit.block_id);
     const kind = getPropertyTypes(block?.id).find((item) => item.id === unit.property_type);
     const location = [project.name, block?.name, kind?.name].filter(Boolean).join(" / ");
-    return [{ unit, label, project, location }];
+    return [{ unit, label, project, location, movement: latestByUnit.get(unit.id) }];
   });
-  const counts = { out: currentlyOut.length, overdue: overdue.length, history: matchingHistory.length, units: matchingUnits.length };
-  const emptyMessages = { out: "No files are currently out", overdue: "No files are overdue", history: "No movements recorded", units: "No units match these filters" };
+  const inOffice = matchingUnits.filter(({ movement }) => movement?.in_on);
+  const counts = { out: currentlyOut.length, in: inOffice.length, overdue: overdue.length, history: matchingHistory.length, units: matchingUnits.length };
+  const emptyMessages = { out: "No files are currently out", in: "No files are recorded in office", overdue: "No files are overdue", history: "No movements recorded", units: "No units match these filters" };
   const visibleCompanies = company ? companies.filter((item) => item.id === company) : companies;
+  const showUnitRows = view === "units" || view === "in";
+  const activeUnits = view === "in" ? inOffice : matchingUnits;
   const activeMovements = view === "history" ? matchingHistory : view === "overdue" ? overdue : currentlyOut;
   const filters = { ...(company && { company }), ...(search && { q: search }) };
 
@@ -103,25 +108,26 @@ export default async function FileMovementsPage({ searchParams }: {
             {view === "out" && !company && !search && <p>Open All units to record a checkout.</p>}
           </div>
         ) : visibleCompanies.map((item) => {
-          const companyUnits = view === "units" ? matchingUnits.filter(({ project }) => project.company_id === item.id) : [];
-          const companyMovements = view === "units" ? [] : activeMovements.filter((movement) => movement.company_id === item.id);
+          const companyUnits = showUnitRows ? activeUnits.filter(({ project }) => project.company_id === item.id) : [];
+          const companyMovements = showUnitRows ? [] : activeMovements.filter((movement) => movement.company_id === item.id);
           if (!companyUnits.length && !companyMovements.length) return null;
           const headingId = `movement-company-${item.id}`;
           return (
             <section key={item.id} className="movement-company-section" aria-labelledby={headingId}>
               <h2 id={headingId}>{item.name}</h2>
-              {view === "units" ? (
+              {showUnitRows ? (
                 <div className="table-card register-scroll" role="region" aria-label={`Units for ${item.name}`} tabIndex={0}>
                   <table className="project-summary-table movement-table">
-                    <thead><tr><th scope="col">Unit No.</th><th scope="col">Project</th><th scope="col">File status</th><th scope="col">Action</th></tr></thead>
-                    <tbody>{companyUnits.map(({ unit, label, location }) => {
-                      const movement = latestByUnit.get(unit.id);
+                    <thead><tr><th scope="col">Unit No.</th><th scope="col">Project</th><th scope="col">{view === "in" ? "Date in" : "File status"}</th><th scope="col">Action</th></tr></thead>
+                    <tbody>{companyUnits.map(({ unit, label, location, movement }) => {
                       const href = `/file-movements/${unit.id}`;
                       return <tr key={unit.id}>
                         <th scope="row"><Link className="project-detail-link" href={href}>{label}</Link></th>
                         <td>{location}</td>
-                        <td><MovementBadge status={movementStatus(movement, today)} /></td>
-                        <td><Link className="project-detail-link" href={href}>{movement && !movement.in_on ? "Record in" : "Record movement"}</Link></td>
+                        <td>{view === "in" && movement?.in_on
+                          ? <time className="register-date" dateTime={movement.in_on}>{formatDate(movement.in_on)}</time>
+                          : <MovementBadge status={movementStatus(movement, today)} />}</td>
+                        <td><Link className="project-detail-link" href={href}>{view === "in" ? "Record out" : movement && !movement.in_on ? "Record in" : "Record movement"}</Link></td>
                       </tr>;
                     })}</tbody>
                   </table>

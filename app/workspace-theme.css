@@ -424,7 +424,7 @@ img.brand-mark {
 }
 .movement-views {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-inline: 10px;
   border-bottom: 1px solid var(--line);
 }
@@ -474,6 +474,7 @@ img.brand-mark {
 .movement-empty-state p:last-child { margin-bottom: 0; }
 @media (max-width: 620px) {
   .movement-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .movement-views .movement-view:last-child { grid-column: 1 / -1; }
   .movement-filters { grid-template-columns: minmax(0, 1fr); }
 }
 .movement-company-section { min-width: 0; }
