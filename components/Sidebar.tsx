@@ -51,7 +51,7 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
           </nav>
           <nav className="mot-navigation" aria-label="MOT Register">
             {directory && <>
-              <div className="nav-label company-nav-label">MOT COMPANIES</div>
+              <div className="nav-label company-nav-label">COMPANY</div>
               {directory.companies.map((company) => (
                 <div key={company.id}>
                   <Link
