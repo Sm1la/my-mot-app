@@ -54,49 +54,53 @@ export default async function FileMovementsPage({ searchParams }: {
   const emptyMessages = { out: "No files are currently out", overdue: "No files are overdue", history: "No movements recorded", units: "No units match these filters" };
   const visibleCompanies = company ? companies.filter((item) => item.id === company) : companies;
   const activeMovements = view === "history" ? matchingHistory : view === "overdue" ? overdue : currentlyOut;
-  const query = { view, ...(search && { q: search }) };
+  const filters = { ...(company && { company }), ...(search && { q: search }) };
 
   return (
     <AppShell mode="demo" directory={directory}>
-      <div className="page-wrap">
-        <div className="page-heading">
+      <div className="page-wrap movements-page">
+        <div className="page-heading movements-heading">
           <div><h1>File movements</h1><p className="page-subtitle">Track when each physical file goes out and comes back.</p></div>
           <Link className="button button-primary"
             href={`/files/new?${new URLSearchParams({ from: "movements", ...(company && { company }) })}`}>+ Add unit</Link>
         </div>
-        <nav className="movement-company-nav" aria-label="File movement companies">
-          <Link className="button button-secondary" href={`/file-movements?${new URLSearchParams(query)}`}
-            aria-current={!company ? "page" : undefined}>All companies</Link>
-          {companies.map((item) => (
-            <Link key={item.id} className="button button-secondary"
-              href={`/file-movements?${new URLSearchParams({ ...query, company: item.id })}`}
-              aria-current={company === item.id ? "page" : undefined}>{item.name}</Link>
-          ))}
-        </nav>
         {recorded && <p className="movement-save-confirmation" role="status">
           Unit <strong>{recorded.unit_label}</strong> recorded in.
         </p>}
-        <form className="history-filters" method="get">
-          <input type="hidden" name="view" value={view} />
-          {company && <input type="hidden" name="company" value={company} />}
-          <label className="field"><span>Unit No.</span><input key={`${company ?? ""}:${view}:${search}`} name="q" type="search" defaultValue={search} maxLength={80} /></label>
-          <button className="button button-primary">Search</button>
-          {search && <Link className="button button-secondary"
-            href={`/file-movements?${new URLSearchParams({ view, ...(company && { company }) })}`}>Clear search</Link>}
-        </form>
-        <nav className="movement-views" aria-label="File movement views">
-          {views.map(({ id, label }) => (
-            <Link key={id} className={`button ${id === view ? "button-primary" : "button-secondary"}`}
-              href={`/file-movements?${new URLSearchParams({ view: id, ...(company && { company }), ...(search && { q: search }) })}`}
-              aria-current={id === view ? "page" : undefined}>
-              {label} <span className="signing-report-count">{counts[id]}</span>
-            </Link>
-          ))}
-        </nav>
+        <div className="movement-toolbar">
+          <nav className="movement-views" aria-label="File movement views">
+            {views.map(({ id, label }) => (
+              <Link key={id} className="movement-view"
+                href={`/file-movements?${new URLSearchParams({ view: id, ...filters })}`}
+                aria-current={id === view ? "page" : undefined}>
+                {label} <span className="movement-view-count">{counts[id]}</span>
+              </Link>
+            ))}
+          </nav>
+          <form key={`${view}:${company ?? ""}:${search}`} className="movement-filters" method="get" aria-label="Filter file movements">
+            <input type="hidden" name="view" value={view} />
+            <label className="field">
+              <span>Company</span>
+              <select name="company" defaultValue={company ?? ""}>
+                <option value="">All companies</option>
+                {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span>Unit No.</span>
+              <input type="search" name="q" defaultValue={search} maxLength={80} />
+            </label>
+            <div className="movement-filter-actions">
+              <button className="button button-secondary">Apply filters</button>
+              {(company || search) && <Link className="button movement-clear-filters"
+                href={`/file-movements?${new URLSearchParams({ view })}`}>Clear filters</Link>}
+            </div>
+          </form>
+        </div>
         {!counts[view] ? (
-          <div className="empty-state">
-            <h2>{emptyMessages[view]}</h2>
-            {view === "out" && <p>Open All units to record a checkout.</p>}
+          <div className="empty-state movement-empty-state">
+            <h2>{company || search ? "No results match these filters" : emptyMessages[view]}</h2>
+            {view === "out" && !company && !search && <p>Open All units to record a checkout.</p>}
           </div>
         ) : visibleCompanies.map((item) => {
           const companyUnits = view === "units" ? matchingUnits.filter(({ project }) => project.company_id === item.id) : [];

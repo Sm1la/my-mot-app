@@ -413,23 +413,72 @@ img.brand-mark {
 }
 .signing-report-purchasers { margin: 0; padding: 0; list-style: none; }
 .signing-report-purchasers li + li { margin-top: 4px; }
-.movement-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.movement-company-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+.movements-page .movements-heading { align-items: center; margin-bottom: 20px; }
+.movements-heading > .button { margin-top: 0; }
+.movement-toolbar {
+  margin-bottom: 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+.movement-views {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-inline: 10px;
   border-bottom: 1px solid var(--line);
 }
-.movement-company-nav .button { white-space: normal; text-align: center; }
-.movement-company-nav .button[aria-current="page"] {
-  background: var(--rose);
-  border-color: var(--purple);
+.movement-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 7px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+.movement-view:hover { background: var(--rose-hover); color: var(--purple-dark); }
+.movement-view:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.movement-view[aria-current="page"] {
+  background: var(--rose-hover);
+  border-bottom-color: var(--purple);
   color: var(--purple-dark);
 }
+.movement-view-count {
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.movement-view[aria-current="page"] .movement-view-count { background: var(--rose); }
+.movement-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 220px) 1fr;
+  align-items: end;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.movement-filters .field { min-width: 0; }
+.movement-filters .field :is(input, select) { height: 40px; min-width: 0; }
+.movement-filter-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.movement-clear-filters { color: var(--purple); }
+.movement-clear-filters:hover { background: var(--rose-hover); }
+.movement-empty-state { padding-block: 32px; }
+.movement-empty-state h2 { margin-top: 0; }
+.movement-empty-state p:last-child { margin-bottom: 0; }
+@media (max-width: 620px) {
+  .movement-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .movement-filters { grid-template-columns: minmax(0, 1fr); }
+}
+.movement-company-section { min-width: 0; }
 .movement-company-section + .movement-company-section { margin-top: 22px; }
-.movement-company-section h2 { margin: 0 0 8px; font-size: 16px; color: var(--forest); }
+.movement-company-section h2 { margin: 0 0 9px; font-size: 15px; font-weight: 700; color: var(--forest); }
 .movement-save-confirmation { margin: 0 0 16px; color: var(--slate); }
 .movement-editor {
   margin-bottom: 10px;
