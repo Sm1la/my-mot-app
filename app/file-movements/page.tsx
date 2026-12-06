@@ -43,7 +43,7 @@ export default async function FileMovementsPage({ searchParams }: {
   const overdue = currentlyOut.filter((movement) => movementStatus(movement, today) === "Overdue");
   const matchingUnits = units.flatMap((unit) => {
     const project = unit.project_id ? projects.get(unit.project_id) : undefined;
-    const label = unit.unit_no || unit.file_ref || "Unnumbered unit";
+    const label = unit.unit_no;
     if (!project || (company && project.company_id !== company) || !label.toLocaleLowerCase().includes(unitQuery)) return [];
     const block = getProjectBlocks(project).find((item) => item.id === unit.block_id);
     const kind = getPropertyTypes(block?.id).find((item) => item.id === unit.property_type);
@@ -112,7 +112,7 @@ export default async function FileMovementsPage({ searchParams }: {
                     <thead><tr><th scope="col">Unit No.</th><th scope="col">Project</th><th scope="col">File status</th><th scope="col">Action</th></tr></thead>
                     <tbody>{companyUnits.map(({ unit, label, location }) => {
                       const movement = latestByUnit.get(unit.id);
-                      const href = `/files/${unit.id}#file-movements`;
+                      const href = `/file-movements/${unit.id}`;
                       return <tr key={unit.id}>
                         <th scope="row"><Link className="project-detail-link" href={href}>{label}</Link></th>
                         <td>{location}</td>

@@ -6,6 +6,7 @@ import { WorkspaceField } from "@/components/Sidebar";
 import { SaveWarnings, submitWithWarnings } from "@/components/SaveWarnings";
 import { addPurchaserAction, updatePurchaserAction } from "@/lib/actions/purchasers";
 import { createFileAction, deleteFileAction, updateFileAction } from "@/lib/actions/files";
+import { createMovementUnitAction } from "@/lib/actions/file-movements";
 import { deletePurchaserAction } from "@/lib/actions/purchasers";
 import { getProjectBlocks, getPropertyTypes, type BlockId, type PropertyType } from "@/lib/project-blocks";
 import { canAddMovementUnit, movementCompanies } from "@/lib/file-movements";
@@ -34,7 +35,7 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
   movementEntry?: boolean;
   companyId?: string;
 }) {
-  const action = file ? updateFileAction : createFileAction;
+  const action = movementEntry ? createMovementUnitAction : file ? updateFileAction : createFileAction;
   const [state, formAction, pending] = useActionState(action, initialState);
   const [purchaserCount, setPurchaserCount] = useState(3);
   const [company, setCompany] = useState(companyId ?? "");
@@ -53,7 +54,6 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
       <WorkspaceField />
       {file && <input type="hidden" name="id" value={file.id} />}
       {movementEntry && <>
-        <input type="hidden" name="from" value="movements" />
         <label className="field"><span>Company <b>*</b></span>
           <select name="company_id" required value={company} onChange={(event) => setCompany(event.target.value)}>
             <option value="" disabled>Choose a company</option>

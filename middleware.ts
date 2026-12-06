@@ -6,7 +6,7 @@ const retiredAuthPaths = new Set(["/login", "/signup", "/forgot-password", "/res
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (retiredAuthPaths.has(pathname)) return NextResponse.redirect(new URL("/", request.url), 303);
-  const trackerRoute = pathname === "/" || pathname === "/activity" || pathname === "/outstanding" || pathname === "/file-movements" || pathname === "/signing-report" || pathname === "/signing-report/export" || pathname.startsWith("/files/") || pathname.startsWith("/projects/");
+  const trackerRoute = pathname === "/" || pathname === "/activity" || pathname === "/outstanding" || pathname === "/file-movements" || pathname.startsWith("/file-movements/") || pathname === "/signing-report" || pathname === "/signing-report/export" || pathname.startsWith("/files/") || pathname.startsWith("/projects/");
   const currentToken = request.cookies.get(demoCookieName)?.value;
   const newToken = trackerRoute && !isDemoToken(currentToken) ? createDemoToken() : null;
   if (newToken) request.cookies.set(demoCookieName, newToken);

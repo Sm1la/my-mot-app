@@ -24,12 +24,12 @@ export default async function NewFilePage({ searchParams }: {
     : project ? `/${projectQuery(project.id, block?.id, propertyType?.id)}` : "/";
   const locationLabel = project ? [project.name, block?.name, propertyType?.name].filter(Boolean).join(" / ") : undefined;
 
-  return <AppShell mode={workspace.mode} directory={directory} activeCompanyId={project?.company_id ?? companyId} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap narrow-page">
+  return <AppShell mode={workspace.mode} directory={directory} activeCompanyId={movementEntry ? undefined : project?.company_id} activeProjectId={movementEntry ? undefined : project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap narrow-page">
     <Link href={backHref} className="back-link">← Back to {movementEntry ? "file movements" : "files"}</Link>
     <div className="page-heading page-heading-simple"><div>
       {!movementEntry && <span className="eyebrow">NEW PROPERTY FILE</span>}
       <h1>{movementEntry ? "Add unit" : "Create a file"}</h1>
-      <p className="page-subtitle">{movementEntry ? "Add a unit to the project register and open its file movements." : "Start a checklist for this transfer."}</p>
+      <p className="page-subtitle">{movementEntry ? "Create a physical file record for check-ins and checkouts." : "Start a checklist for this transfer."}</p>
     </div></div>
     <section className="form-card"><FileForm directory={directory} projectId={project?.id} blockId={block?.id} propertyType={propertyType?.id}
       locationLabel={movementEntry ? undefined : locationLabel} movementEntry={movementEntry} companyId={companyId} /></section>

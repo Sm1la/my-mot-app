@@ -3,15 +3,12 @@ import { notFound } from "next/navigation";
 import { AppShell, WorkspaceField } from "@/components/Sidebar";
 import { AddPurchaserForm, DeleteFileButton, EditFileDetails } from "@/components/Forms";
 import { FileMilestones } from "@/components/FileMilestones";
-import { UnitFileMovements } from "@/components/FileMovementHistory";
 import { PurchaserTable } from "@/components/PurchaserTable";
 import { getFile } from "@/lib/data/files";
-import { getFileMovements } from "@/lib/data/file-movements";
 import { getProjectDirectory } from "@/lib/data/projects";
 import { formatDate } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { countSignedPurchasers } from "@/lib/signing";
-import { movementCompanies, movementToday } from "@/lib/file-movements";
 import { toggleFileStatus } from "@/lib/actions/files";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
@@ -25,7 +22,6 @@ export default async function FileDetailPage({ params, searchParams }: {
   const retryQuery = registerHref ? `?${new URLSearchParams({ register: registerView.toString() })}` : "";
   let file: FileWithPurchasers | null;
   let directory: ProjectDirectory;
-  const movementsPromise = getFileMovements(id).catch(() => null);
   try {
     [file, directory] = await Promise.all([getFile(id), getProjectDirectory()]);
   } catch {
@@ -38,8 +34,6 @@ export default async function FileDetailPage({ params, searchParams }: {
   const propertyType = getPropertyTypes(block?.id).find((item) => item.id === file.property_type);
   const signed = countSignedPurchasers(file);
   const total = file.purchasers.length;
-  const eligibleForMovements = !!project && movementCompanies.has(project.company_id);
-  const movements = await movementsPromise;
   return <AppShell mode="demo" directory={directory} activeCompanyId={project?.company_id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap">
     <Link href={registerHref ?? "/"} className="back-link">← {registerHref ? "Back to register" : "All files"}</Link>
     <section className="detail-hero">
@@ -55,14 +49,6 @@ export default async function FileDetailPage({ params, searchParams }: {
       <div className="detail-hero-actions"><form action={toggleFileStatus}><WorkspaceField /><input type="hidden" name="id" value={file.id} /><input type="hidden" name="status" value={file.status === "open" ? "closed" : "open"} /><button className="button button-secondary">Mark {file.status === "open" ? "closed" : "open"}</button></form><Link className="button button-secondary" href={`/activity?file=${file.id}`}>File history</Link><EditFileDetails file={file} directory={directory} /><DeleteFileButton id={file.id} purchaserCount={total} /></div>
       <div className="detail-progress"><div><small>Purchaser signing progress</small><strong><span>{signed}</span> / {total} signed</strong></div><div className="progress-track"><span style={{ width: `${total ? (signed / total) * 100 : 0}%` }} /></div></div>
     </section>
-    {movements && (eligibleForMovements || movements.length > 0) && (
-      <UnitFileMovements fileId={file.id} eligible={eligibleForMovements} movements={movements} today={movementToday()} />
-    )}
-    {!movements && eligibleForMovements && (
-      <section id="file-movements" className="detail-section error-panel">
-        <strong>Could not load file movements</strong><p>Refresh this page to try again.</p>
-      </section>
-    )}
     <FileMilestones key={file.id} fileId={file.id} dates={{
       mot_received_on: file.mot_received_on,
       mot_executed_on: file.mot_executed_on,

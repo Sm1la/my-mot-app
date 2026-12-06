@@ -1,13 +1,50 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getActionWorkspace } from "@/lib/data/workspace";
+import { getProjectDirectory } from "@/lib/data/projects";
 import { isCalendarDate } from "@/lib/dates";
-import { movementToday } from "@/lib/file-movements";
+import { canAddMovementUnit, movementToday } from "@/lib/file-movements";
+import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
 import type { ActionState } from "@/lib/types";
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export async function createMovementUnitAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const unit = String(formData.get("unit_no") ?? "").trim();
+  const company = String(formData.get("company_id") ?? "");
+  const [projectId, blockId, propertyType] = String(formData.get("project_location") ?? "").split(":");
+  if (!unit || unit.length > 80) return { error: "Enter a unit number of 1 to 80 characters." };
+  if (!uuid.test(projectId)) return { error: "Choose a project or block for the selected company." };
+
+  const [{ supabase }, directory] = await Promise.all([getActionWorkspace(formData), getProjectDirectory()]);
+  const project = directory.projects.find((item) => item.id === projectId && item.company_id === company);
+  if (!project || !canAddMovementUnit(project)) return { error: "Choose a participating project." };
+  const block = getProjectBlocks(project).find((item) => item.id === blockId);
+  const property = getPropertyTypes(block?.id).find((item) => item.id === propertyType);
+  if ((blockId && !block) || (propertyType && !property)) return { error: "Choose a valid block or property type." };
+
+  const files = supabase.from("demo_physical_files");
+  const duplicates = files.select("id").eq("project_id", projectId).ilike("unit_no", unit.replace(/[\\%_]/g, "\\$&")).limit(1);
+  const existing = await (block ? duplicates.eq("block_id", block.id) : duplicates.is("block_id", null));
+  if (existing.error) return { error: "Could not check for duplicate physical files. Please try again." };
+  if (existing.data.length) {
+    const warningKey = createHash("sha256").update(JSON.stringify([unit, projectId, blockId, propertyType])).digest("hex");
+    if (formData.get("confirm_warnings") !== warningKey) {
+      return { warnings: ["This physical unit number already exists in this project or block."], warningKey };
+    }
+  }
+
+  const { data, error } = await supabase.from("demo_physical_files")
+    .insert({ unit_no: unit, project_id: projectId, block_id: block?.id ?? null, property_type: property?.id ?? null })
+    .select("id").single();
+  if (error || !data) return { error: "Could not save the physical file. Please try again." };
+
+  revalidatePath("/file-movements");
+  redirect(`/file-movements/${data.id}`);
+}
 
 export async function recordFileMovement(_: ActionState, formData: FormData): Promise<ActionState> {
   const value = (key: string) => {
@@ -49,7 +86,7 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
     return { error: "Could not save the movement. Please refresh and try again." };
   }
 
-  revalidatePath(`/files/${fileId}`);
+  revalidatePath(`/file-movements/${fileId}`);
   revalidatePath("/file-movements");
   if (recordedIn) {
     const params = new URLSearchParams({ view: "units", company: recordedIn.company_id, recorded: recordedIn.id });

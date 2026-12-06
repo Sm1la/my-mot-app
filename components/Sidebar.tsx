@@ -26,6 +26,7 @@ type NavigationProps = {
 export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlockId, activePropertyType }: NavigationProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const onFileMovements = pathname === "/file-movements" || pathname.startsWith("/file-movements/");
 
   return (
     <>
@@ -42,8 +43,8 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
           <nav aria-labelledby="physical-files-nav">
             <div className="nav-label" id="physical-files-nav">PHYSICAL FILES</div>
             <Link href="/file-movements" onClick={() => setOpen(false)}
-              aria-current={pathname === "/file-movements" ? "page" : undefined}
-              className={`nav-link ${pathname === "/file-movements" ? "nav-active" : ""}`}>
+              aria-current={onFileMovements ? "page" : undefined}
+              className={`nav-link ${onFileMovements ? "nav-active" : ""}`}>
               <span className="nav-icon" aria-hidden="true">⇄</span> File movements
             </Link>
           </nav>

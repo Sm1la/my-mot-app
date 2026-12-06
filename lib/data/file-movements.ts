@@ -19,15 +19,24 @@ export async function getFileMovements(fileId?: string) {
   }
 }
 
-type MovementUnit = Pick<FileWithPurchasers, "id" | "file_ref" | "unit_no" | "project_id" | "block_id" | "property_type">;
+const unitColumns = "id, unit_no, project_id, block_id, property_type";
+type MovementUnit = Pick<FileWithPurchasers, "id" | "block_id" | "property_type"> & { unit_no: string; project_id: string };
+
+export async function getMovementUnit(id: string): Promise<MovementUnit | null> {
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return null;
+  const { supabase } = await getWorkspace();
+  const { data, error } = await supabase.from("demo_physical_files").select(unitColumns).eq("id", id).maybeSingle();
+  if (error) throw new Error("Could not load the physical file. Please refresh and try again.");
+  return data;
+}
 
 export async function getMovementUnits(projectIds: string[]) {
   if (!projectIds.length) return [];
-  const { supabase, files } = await getWorkspace();
+  const { supabase } = await getWorkspace();
   const units: MovementUnit[] = [];
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await supabase.from(files)
-      .select("id, file_ref, unit_no, project_id, block_id, property_type")
+    const { data, error } = await supabase.from("demo_physical_files")
+      .select(unitColumns)
       .in("project_id", projectIds).order("unit_no").order("id")
       .range(offset, offset + pageSize - 1);
     if (error) throw new Error("Could not load units for file movements. Please refresh and try again.");

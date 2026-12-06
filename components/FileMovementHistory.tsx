@@ -38,7 +38,7 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
             <tr key={movement.id}>
               {unitLinks && <th scope="row">
                 {hasUnitLink
-                  ? <Link className="project-detail-link" href={`/files/${movement.file_id}#file-movements`}>{movement.unit_label}</Link>
+                  ? <Link className="project-detail-link" href={`/file-movements/${movement.file_id}`}>{movement.unit_label}</Link>
                   : <span>{movement.unit_label}</span>}
                 <small>{movement.project_name}</small>
               </th>}
@@ -70,9 +70,8 @@ export function FileMovementHistory({ movements, today, unitLinks, currentOnly =
   );
 }
 
-export function UnitFileMovements({ fileId, eligible, movements, today }: {
+export function UnitFileMovements({ fileId, movements, today }: {
   fileId: string;
-  eligible: boolean;
   movements: FileMovement[];
   today: string;
 }) {
@@ -86,7 +85,7 @@ export function UnitFileMovements({ fileId, eligible, movements, today }: {
       {open?.out_on ? (
         <FileMovementForm key={open.id} fileId={fileId} direction="in" today={today}
           openMovement={{ id: open.id, outOn: open.out_on }} />
-      ) : eligible && <>
+      ) : <>
         <FileMovementForm key={`out-${movements[0]?.id ?? "new"}`} fileId={fileId} direction="out" today={today} />
         {!movements.length && <FileMovementForm fileId={fileId} direction="in" today={today} />}
       </>}
