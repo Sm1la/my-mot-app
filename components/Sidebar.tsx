@@ -50,6 +50,19 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
             </Link>
           </nav>
           <nav className="mot-navigation" aria-label="MOT Register">
+            <div className="nav-label">MOT REGISTER</div>
+            <Link href="/" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/" && !activeCompanyId ? "nav-active" : ""}`}>
+              <span className="nav-icon">▦</span> All files
+            </Link>
+            <Link href="/activity" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/activity" ? "nav-active" : ""}`}>
+              <span className="nav-icon" aria-hidden="true">◷</span> Activity history
+            </Link>
+            <Link href="/outstanding" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/outstanding" ? "nav-active" : ""}`}>
+              <span className="nav-icon" aria-hidden="true">◈</span> Outstanding work
+            </Link>
+            <Link href="/signing-report" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/signing-report" ? "nav-active" : ""}`}>
+              <span className="nav-icon" aria-hidden="true">✓</span> Report
+            </Link>
             {directory && <>
               <div className="nav-label company-nav-label">COMPANY</div>
               {directory.companies.map((company) => (
@@ -85,19 +98,6 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
                 </div>
               ))}
             </>}
-            <div className="nav-label">MOT REGISTER</div>
-            <Link href="/" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/" && !activeCompanyId ? "nav-active" : ""}`}>
-              <span className="nav-icon">▦</span> All files
-            </Link>
-            <Link href="/activity" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/activity" ? "nav-active" : ""}`}>
-              <span className="nav-icon" aria-hidden="true">◷</span> Activity history
-            </Link>
-            <Link href="/outstanding" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/outstanding" ? "nav-active" : ""}`}>
-              <span className="nav-icon" aria-hidden="true">◈</span> Outstanding work
-            </Link>
-            <Link href="/signing-report" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/signing-report" ? "nav-active" : ""}`}>
-              <span className="nav-icon" aria-hidden="true">✓</span> Report
-            </Link>
           </nav>
         </div>
         <div className="sidebar-footer">
