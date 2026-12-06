@@ -271,8 +271,25 @@ img.brand-mark {
   background: var(--rose);
   color: var(--forest);
 }
-.project-register tbody tr:nth-child(even), .project-summary-table tbody tr:nth-child(even):not(.release-year) { background: var(--surface); }
-.project-register tbody tr:hover { background: var(--rose-hover); }
+.project-summary-table tbody tr:nth-child(even):not(.release-year) { background: var(--surface); }
+.project-register {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.project-register thead { --register-row-background: var(--rose); }
+.project-register tbody tr { --register-row-background: #fff; }
+.project-register tbody tr:nth-child(even) { --register-row-background: var(--surface); }
+.project-register tbody tr:hover { --register-row-background: var(--rose-hover); }
+.project-register tr { background: var(--register-row-background); }
+.project-register .register-unit {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: 12rem;
+  background: var(--register-row-background);
+  box-shadow: 1px 0 var(--line);
+}
+.project-register .register-stage { white-space: nowrap; }
 .company-projects .project-summary-table { min-width: 610px; font-variant-numeric: tabular-nums; }
 .company-projects .project-summary-table .project-count-link {
   display: inline-grid;

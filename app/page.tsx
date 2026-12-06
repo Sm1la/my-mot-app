@@ -53,14 +53,15 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const newFileHref = project ? `/files/new${projectQuery(project.id, block?.id, propertyType?.id)}` : "/files/new";
   const projectRegisterQuery = project ? projectQuery(project.id, block?.id, propertyType?.id) : null;
   const isCompanyOverview = !!company && !project;
-  const registerFilters = new URLSearchParams();
-  if (status !== "all") registerFilters.set("status", status);
-  if (followUp !== "all") registerFilters.set("followup", followUp);
-  if (registration !== "all") registerFilters.set("registration", registration);
-  if (sort !== "recent") registerFilters.set("sort", sort);
-  if (search) registerFilters.set("q", search);
-  const scopeHref = project ? `/${projectQuery(project.id, block?.id, propertyType?.id)}${registerFilters.size ? `&${registerFilters}` : ""}` : "/";
+  const registerView = new URLSearchParams(projectRegisterQuery ?? "");
+  if (status !== "all") registerView.set("status", status);
+  if (followUp !== "all") registerView.set("followup", followUp);
+  if (registration !== "all") registerView.set("registration", registration);
+  if (sort !== "recent") registerView.set("sort", sort);
+  if (search) registerView.set("q", search);
   const releaseMonth = project && typeof params.release === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.release) ? params.release : undefined;
+  const scopeHref = project ? `/?${registerView}` : "/";
+  if (releaseMonth) registerView.set("release", releaseMonth);
 
   const filtered = files.filter((file) => (status === "all" || file.status === status)
     && (registration === "all" || Boolean(file.title_registered_on) === (registration === "registered"))
@@ -127,7 +128,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </div>}
       <FileListControls key={JSON.stringify([status, followUp, registration, sort, search])} status={status} followUp={followUp} registration={registration} sort={sort} search={search} companyId={project ? undefined : company?.id} projectId={project?.id} blockId={block?.id} propertyType={propertyType?.id} releaseMonth={releaseMonth} />
     </div>
-    {project ? <ProjectRegister files={filtered} hasFiles={files.length > 0} /> : filtered.length ? <div className="file-grid">{filtered.map((file) => {
+    {project ? <ProjectRegister files={filtered} hasFiles={files.length > 0} registerQuery={registerView.toString()} /> : filtered.length ? <div className="file-grid">{filtered.map((file) => {
       const fileProject = file.project_id ? projectsById.get(file.project_id) : undefined;
       const fileBlock = getProjectBlocks(fileProject).find((item) => item.id === file.block_id);
       const filePropertyType = getPropertyTypes(fileBlock?.id).find((item) => item.id === file.property_type);

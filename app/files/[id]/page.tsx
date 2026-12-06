@@ -15,15 +15,21 @@ import { movementCompanies, movementToday } from "@/lib/file-movements";
 import { toggleFileStatus } from "@/lib/actions/files";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
-export default async function FileDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function FileDetailPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ register?: string | string[] }>;
+}) {
+  const [{ id }, { register }] = await Promise.all([params, searchParams]);
+  const registerView = new URLSearchParams(typeof register === "string" ? register : "");
+  const registerHref = registerView.has("project") ? `/?${registerView}#mot-register` : undefined;
+  const retryQuery = registerHref ? `?${new URLSearchParams({ register: registerView.toString() })}` : "";
   let file: FileWithPurchasers | null;
   let directory: ProjectDirectory;
   const movementsPromise = getFileMovements(id).catch(() => null);
   try {
     [file, directory] = await Promise.all([getFile(id), getProjectDirectory()]);
   } catch {
-    return <AppShell mode="demo"><div className="page-wrap"><Link href="/" className="back-link">← Back to files</Link><div className="error-panel"><strong>We couldn’t load this file.</strong><p>Check your connection and try again.</p><Link href={`/files/${id}`} className="button button-secondary">Retry</Link></div></div></AppShell>;
+    return <AppShell mode="demo"><div className="page-wrap"><Link href={registerHref ?? "/"} className="back-link">← {registerHref ? "Back to register" : "Back to files"}</Link><div className="error-panel"><strong>We couldn’t load this file.</strong><p>Check your connection and try again.</p><Link href={`/files/${id}${retryQuery}`} className="button button-secondary">Retry</Link></div></div></AppShell>;
   }
   if (!file) notFound();
 
@@ -35,7 +41,7 @@ export default async function FileDetailPage({ params }: { params: Promise<{ id:
   const eligibleForMovements = !!project && movementCompanies.has(project.company_id);
   const movements = await movementsPromise;
   return <AppShell mode="demo" directory={directory} activeCompanyId={project?.company_id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap">
-    <Link href="/" className="back-link">← All files</Link>
+    <Link href={registerHref ?? "/"} className="back-link">← {registerHref ? "Back to register" : "All files"}</Link>
     <section className="detail-hero">
       <div className="detail-hero-copy">
         <span className={`status-pill ${file.status === "open" ? "status-open" : "status-closed"}`}><i />{file.status === "open" ? "Open file" : "Closed file"}</span>
