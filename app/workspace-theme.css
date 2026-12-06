@@ -31,7 +31,8 @@
 }
 .sidebar .brand { padding: 2px 2px 21px; border-bottom: 1px solid var(--line); }
 .sidebar .brand strong, .mobile-header .brand { color: var(--forest); font-weight: 750; }
-.sidebar .brand small, .sidebar-footer { color: var(--muted); }
+.brand small { color: var(--muted); font-weight: 400; line-height: 1.25; }
+.sidebar-footer { color: var(--muted); }
 img.brand-mark {
   display: block;
   flex: none;
@@ -88,9 +89,9 @@ img.brand-mark {
   border-top: 1px solid var(--line);
 }
 .sidebar .mot-navigation > .nav-label:first-child { margin-top: 0; }
-.mobile-header { background: var(--surface); border-bottom-color: var(--line); }
+.mobile-header { gap: 12px; background: var(--surface); border-bottom-color: var(--line); }
 .nav-scrim { background: #321d2b66; }
-.menu-toggle { color: var(--purple-dark); }
+.menu-toggle { flex-shrink: 0; color: var(--purple-dark); }
 .demo-notice { background: #efe9e3; color: var(--muted); border-color: #e3d9d1; }
 
 .workspace-heading {

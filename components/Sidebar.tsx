@@ -27,17 +27,18 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const onFileMovements = pathname === "/file-movements" || pathname.startsWith("/file-movements/");
+  const brandLabel = <span><strong>Master Tracker</strong><small>MOT register and physical file movements</small></span>;
 
   return (
     <>
       <header className="mobile-header">
-        <Link href="/" className="brand"><BrandMark /><span>MOT Tracker</span></Link>
+        <Link href="/" className="brand"><BrandMark />{brandLabel}</Link>
         <button className="menu-toggle" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "×" : "☰"}</button>
       </header>
       {open && <button className="nav-scrim" aria-label="Close navigation" onClick={() => setOpen(false)} />}
       <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
         <Link href="/" className="brand desktop-brand" onClick={() => setOpen(false)}>
-          <BrandMark /><span><strong>MOT Tracker</strong><small>Form 14A register</small></span>
+          <BrandMark />{brandLabel}
         </Link>
         <div className="sidebar-navigation">
           <nav aria-labelledby="physical-files-nav">
@@ -48,7 +49,7 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
               <span className="nav-icon" aria-hidden="true">⇄</span> File movements
             </Link>
           </nav>
-          <nav className="mot-navigation" aria-label="MOT Tracker">
+          <nav className="mot-navigation" aria-label="MOT Register">
             {directory && <>
               <div className="nav-label company-nav-label">MOT COMPANIES</div>
               {directory.companies.map((company) => (

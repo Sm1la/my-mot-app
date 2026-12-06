@@ -3,8 +3,8 @@ import "./globals.css";
 import "./workspace-theme.css";
 
 export const metadata: Metadata = {
-  title: "Form 14A | Signing tracker",
-  description: "Track purchaser signatures and follow-ups for Form 14A property transfers.",
+  title: "Master Tracker",
+  description: "MOT register and physical file movements",
 };
 
 export default function RootLayout({
