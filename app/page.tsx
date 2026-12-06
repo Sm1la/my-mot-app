@@ -9,18 +9,13 @@ import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
 import { formatMonth } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
-import { countSignedPurchasers } from "@/lib/signing";
-import { matchesRegisterSearch } from "@/lib/register-search";
+import { applyRegisterFilters, readRegisterFilters } from "@/lib/register-filters";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
 type SearchParams = Promise<{ status?: string; followup?: string; registration?: string; sort?: string; company?: string; project?: string; block?: string; property?: string; release?: string; q?: string }>;
 
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const status = ["open", "closed"].includes(params.status ?? "") ? params.status! : "all";
-  const followUp = params.followup === "yes" ? "yes" : "all";
-  const sort = params.sort === "completion" ? "completion" : "recent";
-  const search = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
   let allFiles: FileWithPurchasers[];
   let directory: ProjectDirectory;
   try {
@@ -30,8 +25,8 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   }
 
   const project = directory.projects.find((item) => item.id === params.project);
-  const registration = project && (params.registration === "registered" || params.registration === "outstanding")
-    ? params.registration : "all";
+  const filters = readRegisterFilters(params, Boolean(project));
+  const { status, followUp, registration, sort, search, releaseMonth } = filters;
   const company = directory.companies.find((item) => item.id === (project?.company_id ?? params.company));
   const blocks = getProjectBlocks(project);
   const block = blocks.find((item) => item.id === params.block);
@@ -59,19 +54,12 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   if (registration !== "all") registerView.set("registration", registration);
   if (sort !== "recent") registerView.set("sort", sort);
   if (search) registerView.set("q", search);
-  const releaseMonth = project && typeof params.release === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.release) ? params.release : undefined;
   const scopeHref = project ? `/?${registerView}` : "/";
   if (releaseMonth) registerView.set("release", releaseMonth);
 
-  const filtered = files.filter((file) => (status === "all" || file.status === status)
-    && (registration === "all" || Boolean(file.title_registered_on) === (registration === "registered"))
-    && matchesRegisterSearch(file, search)
-    && (followUp === "all" || file.purchasers.some((purchaser) => purchaser.follow_up_needed))
-    && (!releaseMonth || file.title_released_on?.startsWith(releaseMonth)));
-  if (sort === "completion") filtered.sort((a, b) => {
-    const completion = (file: typeof a) => file.purchasers.length ? countSignedPurchasers(file) / file.purchasers.length : 0;
-    return completion(a) - completion(b);
-  });
+  const hasCustomView = Boolean(search || releaseMonth || status !== "all" || followUp !== "all"
+    || registration !== "all" || sort !== "recent");
+  const filtered = applyRegisterFilters(files, filters);
   return <AppShell mode="demo" directory={directory} activeCompanyId={company?.id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap dashboard-page">
     <div className={`page-heading workspace-heading${company || project ? " workspace-heading-compact" : ""}`}>
       <div className="workspace-heading-content">
@@ -123,7 +111,8 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </div>
       {project && <div className="register-actions">
         <Link href={`/files/import${projectRegisterQuery}`} className="button button-secondary">Import Excel</Link>
-        <a href={`/files/export${projectRegisterQuery}`} className="button button-secondary">Export Excel</a>
+        <a href={`/files/export${projectRegisterQuery}`} className="button button-secondary">Export full register</a>
+        {hasCustomView && <a href={`/files/export?${registerView}&report=filtered`} className="button button-secondary">Export filtered results</a>}
         <Link href={newFileHref} className="button button-primary"><span className="plus-sign" aria-hidden="true">+</span> New file</Link>
       </div>}
       <FileListControls key={JSON.stringify([status, followUp, registration, sort, search])} status={status} followUp={followUp} registration={registration} sort={sort} search={search} companyId={project ? undefined : company?.id} projectId={project?.id} blockId={block?.id} propertyType={propertyType?.id} releaseMonth={releaseMonth} />
