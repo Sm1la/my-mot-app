@@ -46,7 +46,7 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
             <Link href="/file-movements" onClick={() => setOpen(false)}
               aria-current={onFileMovements ? "page" : undefined}
               className={`nav-link ${onFileMovements ? "nav-active" : ""}`}>
-              <span className="nav-icon" aria-hidden="true">⇄</span> File movements
+              <span className="nav-icon" aria-hidden="true">⇄</span> Purchasers File Movement
             </Link>
           </nav>
           <nav className="mot-navigation" aria-label="MOT Register">
