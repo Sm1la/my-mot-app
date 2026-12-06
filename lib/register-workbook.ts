@@ -95,8 +95,10 @@ export async function readRegisterWorkbook(upload: File, scope: RegisterScope, e
       return index ? row.getCell(index) : undefined;
     };
     const read = (...labels: string[]) => getCell(...labels)?.text.trim() ?? "";
-    const errors: string[] = [];
     const unit = read("Unit No.", "Unit Number");
+    if (["unitno", "unitnumber"].includes(normalize(unit)) && normalize(read("SPA Date")) === "spadate") return;
+
+    const errors: string[] = [];
     if (!unit || unit.length > 80) errors.push("Enter a unit number of 1 to 80 characters.");
     const rawBlock = read("Block");
     const block = rawBlock ? getProjectBlocks(scope.project).find((item) => [item.name, item.id].some((value) => normalize(value) === normalize(rawBlock)))?.id
