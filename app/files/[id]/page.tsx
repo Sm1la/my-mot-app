@@ -6,6 +6,7 @@ import { FileMilestones } from "@/components/FileMilestones";
 import { PurchaserTable } from "@/components/PurchaserTable";
 import { getFile } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
+import { getWorkspace } from "@/lib/data/workspace";
 import { formatDate } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { countSignedPurchasers } from "@/lib/signing";
@@ -22,8 +23,9 @@ export default async function FileDetailPage({ params, searchParams }: {
   const retryQuery = registerHref ? `?${new URLSearchParams({ register: registerView.toString() })}` : "";
   let file: FileWithPurchasers | null;
   let directory: ProjectDirectory;
+  let workspace: Awaited<ReturnType<typeof getWorkspace>>;
   try {
-    [file, directory] = await Promise.all([getFile(id), getProjectDirectory()]);
+    [file, directory, workspace] = await Promise.all([getFile(id), getProjectDirectory(), getWorkspace()]);
   } catch {
     return <AppShell mode="demo"><div className="page-wrap"><Link href={registerHref ?? "/"} className="back-link">← {registerHref ? "Back to register" : "Back to files"}</Link><div className="error-panel"><strong>We couldn’t load this file.</strong><p>Check your connection and try again.</p><Link href={`/files/${id}${retryQuery}`} className="button button-secondary">Retry</Link></div></div></AppShell>;
   }
@@ -34,7 +36,7 @@ export default async function FileDetailPage({ params, searchParams }: {
   const propertyType = getPropertyTypes(block?.id).find((item) => item.id === file.property_type);
   const signed = countSignedPurchasers(file);
   const total = file.purchasers.length;
-  return <AppShell mode="demo" directory={directory} activeCompanyId={project?.company_id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap">
+  return <AppShell mode={workspace.mode} directory={directory} activeCompanyId={project?.company_id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap">
     <Link href={registerHref ?? "/"} className="back-link">← {registerHref ? "Back to register" : "All files"}</Link>
     <section className="detail-hero">
       <div className="detail-hero-copy">

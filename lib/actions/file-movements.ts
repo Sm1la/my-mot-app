@@ -19,7 +19,7 @@ export async function createMovementUnitAction(_: ActionState, formData: FormDat
   if (!unit || unit.length > 80) return { error: "Enter a unit number of 1 to 80 characters." };
   if (!uuid.test(projectId)) return { error: "Choose a project or block for the selected company." };
 
-  const [{ supabase }, directory] = await Promise.all([getActionWorkspace(formData), getProjectDirectory()]);
+  const [{ supabase }, directory] = await Promise.all([getActionWorkspace(formData, "movements"), getProjectDirectory("movements")]);
   const project = directory.projects.find((item) => item.id === projectId && item.company_id === company);
   if (!project || !canAddMovementUnit(project)) return { error: "Choose a participating project." };
   const block = getProjectBlocks(project).find((item) => item.id === blockId);
@@ -64,7 +64,7 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
 
   let recordedIn: { id: string; company_id: string } | null = null;
   try {
-    const { supabase } = await getActionWorkspace(formData);
+    const { supabase } = await getActionWorkspace(formData, "movements");
     const intake = { in_on: date, return_note: note || null };
     const table = supabase.from("demo_file_movements");
     const result = direction === "out"

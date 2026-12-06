@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/Sidebar";
 import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
+import { getWorkspace } from "@/lib/data/workspace";
 import { formatDate } from "@/lib/dates";
 import { outstandingStages, outstandingWork } from "@/lib/outstanding";
 import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
@@ -9,7 +10,7 @@ import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
 export default async function OutstandingPage({ searchParams }: {
   searchParams: Promise<{ stage?: string; project?: string }>;
 }) {
-  const [params, files, directory] = await Promise.all([searchParams, getFiles(), getProjectDirectory()]);
+  const [params, files, directory, workspace] = await Promise.all([searchParams, getFiles(), getProjectDirectory(), getWorkspace()]);
   const project = directory.projects.find((item) => item.id === params.project);
   const stage = outstandingStages.find((item) => item.id === params.stage);
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kuala_Lumpur" });
@@ -26,7 +27,7 @@ export default async function OutstandingPage({ searchParams }: {
   }).sort((a, b) => b.work.days - a.work.days || a.work.since.localeCompare(b.work.since));
 
   return (
-    <AppShell mode="demo" directory={directory}>
+    <AppShell mode={workspace.mode} directory={directory}>
       <div className="page-wrap">
         <div className="page-heading">
           <div><h1>Outstanding work</h1><p className="page-subtitle">Open files waiting for their next milestone, longest wait first.</p></div>

@@ -1,10 +1,10 @@
 import { cache } from "react";
-import { getWorkspace } from "@/lib/data/workspace";
+import { getDemoWorkspace, getWorkspace } from "@/lib/data/workspace";
 import { getStandardProjectOrder, hasStandardProjects } from "@/lib/project-blocks";
 import type { ProjectDirectory } from "@/lib/types";
 
-export const getProjectDirectory = cache(async (): Promise<ProjectDirectory> => {
-  const { supabase, projects: projectTable } = await getWorkspace();
+export const getProjectDirectory = cache(async (scope?: "movements"): Promise<ProjectDirectory> => {
+  const { supabase, projects: projectTable } = await (scope === "movements" ? getDemoWorkspace() : getWorkspace());
   const listProjects = () => supabase.from(projectTable).select("id, company_id, name").order("name");
   const [companies, listedProjects] = await Promise.all([
     supabase.from("companies").select("id, name").order("display_order"),

@@ -9,7 +9,7 @@ import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
 
 export default async function PhysicalFilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [unit, directory] = await Promise.all([getMovementUnit(id), getProjectDirectory()]);
+  const [unit, directory] = await Promise.all([getMovementUnit(id), getProjectDirectory("movements")]);
   if (!unit) notFound();
 
   const project = directory.projects.find((item) => item.id === unit.project_id);

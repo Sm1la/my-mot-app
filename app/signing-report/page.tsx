@@ -3,6 +3,7 @@ import { AppShell } from "@/components/Sidebar";
 import { SigningReportFilterForm } from "@/components/SigningReportFilters";
 import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
+import { getWorkspace } from "@/lib/data/workspace";
 import { formatDate } from "@/lib/dates";
 import { readSigningReportFilters, signingLists, signingReportEntries } from "@/lib/signing-report";
 import "./colour-preview.css";
@@ -10,7 +11,7 @@ import "./colour-preview.css";
 export default async function SigningReportPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, files, directory] = await Promise.all([searchParams, getFiles(), getProjectDirectory()]);
+  const [params, files, directory, workspace] = await Promise.all([searchParams, getFiles(), getProjectDirectory(), getWorkspace()]);
   const selected = params.status === "signed" ? "signed" : "not-signed";
   const preview = params.theme === "burgundy";
   const filters = readSigningReportFilters(params, directory);
@@ -27,7 +28,7 @@ export default async function SigningReportPage({ searchParams }: {
   };
 
   return (
-    <AppShell mode="demo" directory={directory} className={preview ? "burgundy-report-preview" : undefined}>
+    <AppShell mode={workspace.mode} directory={directory} className={preview ? "burgundy-report-preview" : undefined}>
       <div className="page-wrap">
         <div className="page-heading">
           <div><h1>Report</h1><p className="page-subtitle">Review Form 14A signing status by company, project, and date.</p></div>

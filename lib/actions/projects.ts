@@ -14,7 +14,7 @@ export async function createProjectAction(_state: ActionState, formData: FormDat
   if (movementEntry && !movementCompanies.has(companyId)) return { error: "Choose a participating company." };
   if (!name || name.length > 160) return { error: "Enter a project name of 1 to 160 characters." };
 
-  const { supabase, projects, owner } = await getActionWorkspace(formData);
+  const { supabase, projects, owner } = await getActionWorkspace(formData, movementEntry ? "movements" : undefined);
   const { data, error } = await supabase.from(projects)
     .insert({ company_id: companyId, name, ...owner })
     .select("id")

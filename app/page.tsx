@@ -7,24 +7,33 @@ import { ProjectFileSummaries, RegistrationSummary } from "@/components/Registra
 import { TitleReleaseSummary } from "@/components/TitleReleaseSummary";
 import { getFiles } from "@/lib/data/files";
 import { getProjectDirectory } from "@/lib/data/projects";
+import { getWorkspace } from "@/lib/data/workspace";
+import { signInToTowerB } from "@/lib/actions/private-tower-b";
 import { formatMonth } from "@/lib/dates";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { applyRegisterFilters, readRegisterFilters } from "@/lib/register-filters";
 import type { FileWithPurchasers, ProjectDirectory } from "@/lib/types";
 
-type SearchParams = Promise<{ status?: string; followup?: string; registration?: string; sort?: string; company?: string; project?: string; block?: string; property?: string; release?: string; q?: string }>;
+type SearchParams = Promise<{ status?: string; followup?: string; registration?: string; sort?: string; company?: string; project?: string; block?: string; property?: string; release?: string; q?: string; error?: string }>;
 
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   let allFiles: FileWithPurchasers[];
   let directory: ProjectDirectory;
+  let mode: Awaited<ReturnType<typeof getWorkspace>>["mode"];
   try {
-    [allFiles, directory] = await Promise.all([getFiles(), getProjectDirectory()]);
+    const [files, projects, workspace] = await Promise.all([getFiles(), getProjectDirectory(), getWorkspace()]);
+    allFiles = files;
+    directory = projects;
+    mode = workspace.mode;
   } catch (error) {
     return <AppShell mode="demo"><div className="page-wrap"><div className="page-heading"><div><h1>Property files</h1></div><Link href="/files/new" className="button button-primary">+ New file</Link></div><div className="error-panel"><strong>We couldn’t load your files.</strong><p>{error instanceof Error ? error.message : "Please try again."}</p><Link className="button button-secondary" href="/">Try again</Link></div></div></AppShell>;
   }
 
-  const project = directory.projects.find((item) => item.id === params.project);
+  const towerBShortcut = !params.project && params.company === "selangor-properties" && params.block === "tower-b";
+  const project = directory.projects.find((item) => towerBShortcut
+    ? item.company_id === params.company && getProjectBlocks(item).some((block) => block.id === "tower-b")
+    : item.id === params.project);
   const filters = readRegisterFilters(params, Boolean(project));
   const { status, followUp, registration, sort, search, releaseMonth } = filters;
   const company = directory.companies.find((item) => item.id === (project?.company_id ?? params.company));
@@ -60,7 +69,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const hasCustomView = Boolean(search || releaseMonth || status !== "all" || followUp !== "all"
     || registration !== "all" || sort !== "recent");
   const filtered = applyRegisterFilters(files, filters);
-  return <AppShell mode="demo" directory={directory} activeCompanyId={company?.id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap dashboard-page">
+  return <AppShell mode={mode} directory={directory} activeCompanyId={company?.id} activeProjectId={project?.id} activeBlockId={block?.id} activePropertyType={propertyType?.id}><div className="page-wrap dashboard-page">
     <div className={`page-heading workspace-heading${company || project ? " workspace-heading-compact" : ""}`}>
       <div className="workspace-heading-content">
         {parent ? <Link className="back-link" href={parent.href}>← {parent.name}</Link> : null}
@@ -70,6 +79,16 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </div>
       <div className="workspace-plan" aria-hidden="true"><span /><span /><span /><span /></div>
     </div>
+    {block?.id === "tower-b" && mode === "demo" && <details className="form-card" open={params.error === "sign-in"}>
+      <summary>Staff sign-in</summary>
+      <form className="form-stack" action={signInToTowerB}>
+        <label className="field"><span>Email</span><input name="email" type="email" autoComplete="username" required /></label>
+        <label className="field"><span>Password</span><input name="password" type="password" autoComplete="current-password" required /></label>
+        {params.error === "sign-in" && <p className="form-error" role="alert">Sign-in failed. Check your email and password.</p>}
+        <div><button className="button button-primary" type="submit">Sign in</button></div>
+      </form>
+    </details>}
+    {params.error === "sign-out" && <p className="form-error" role="alert">Sign-out failed. Please try again.</p>}
     {isCompanyOverview && (
       <section className="company-projects" aria-labelledby="company-projects-heading">
         <div className="projects-heading">

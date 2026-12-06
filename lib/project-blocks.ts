@@ -49,3 +49,5 @@ export function getPropertyTypes(blockId?: BlockId | null) {
 export function projectQuery(projectId: string, blockId?: BlockId | null, propertyType?: PropertyType | null) {
   return `?project=${projectId}${blockId ? `&block=${blockId}` : ""}${propertyType ? `&property=${propertyType}` : ""}`;
 }
+
+export const towerBHref = "/?company=selangor-properties&block=tower-b";

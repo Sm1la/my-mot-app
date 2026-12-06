@@ -2,8 +2,9 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { demoCookieName, isDemoToken } from "@/lib/demo-session";
+import { createClient } from "@/lib/supabase/server";
 
-export const getWorkspace = cache(async () => {
+export const getDemoWorkspace = cache(async () => {
   const token = (await cookies()).get(demoCookieName)?.value;
   if (!isDemoToken(token)) throw new Error("Open the tracker again to start a demo workspace.");
 
@@ -28,8 +29,22 @@ export const getWorkspace = cache(async () => {
   };
 });
 
-export async function getActionWorkspace(formData: FormData) {
-  const workspace = await getWorkspace();
+export const getWorkspace = cache(async () => {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email_confirmed_at || user.is_anonymous) return getDemoWorkspace();
+  return {
+    supabase,
+    mode: "staff" as const,
+    files: "files",
+    projects: "projects",
+    purchasers: "purchasers",
+    owner: { user_id: user.id },
+  };
+});
+
+export async function getActionWorkspace(formData: FormData, scope?: "movements") {
+  const workspace = await (scope === "movements" ? getDemoWorkspace() : getWorkspace());
   if (formData.get("workspace") !== workspace.mode) {
     throw new Error("Your workspace changed. Reload the page and try again.");
   }

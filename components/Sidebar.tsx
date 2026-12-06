@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { signOutOfTowerB } from "@/lib/actions/private-tower-b";
 import { getProjectBlocks, getPropertyTypes, projectQuery, type BlockId, type PropertyType } from "@/lib/project-blocks";
 import type { ProjectDirectory } from "@/lib/types";
 
-type WorkspaceMode = "demo";
+type WorkspaceMode = "demo" | "staff";
 const WorkspaceContext = createContext<WorkspaceMode | undefined>(undefined);
 
 export function WorkspaceField() {
@@ -23,7 +24,7 @@ type NavigationProps = {
   activePropertyType?: PropertyType;
 };
 
-export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlockId, activePropertyType }: NavigationProps) {
+export function Sidebar({ mode, directory, activeCompanyId, activeProjectId, activeBlockId, activePropertyType }: NavigationProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const onFileMovements = pathname === "/file-movements" || pathname.startsWith("/file-movements/");
@@ -63,9 +64,6 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
             <Link href="/signing-report" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/signing-report" ? "nav-active" : ""}`}>
               <span className="nav-icon" aria-hidden="true">✓</span> Report
             </Link>
-            <Link href="/private/tower-b" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/private/tower-b" ? "nav-active" : ""}`}>
-              Private Tower B register
-            </Link>
             {directory && <details className="company-nav" open={Boolean(activeCompanyId)}>
               <summary className="nav-label company-nav-label">COMPANY</summary>
               {directory.companies.map((company) => (
@@ -104,6 +102,7 @@ export function Sidebar({ directory, activeCompanyId, activeProjectId, activeBlo
           </nav>
         </div>
         <div className="sidebar-footer">
+          {mode === "staff" && <form action={signOutOfTowerB}><button type="submit" className="signout-button">Sign out</button></form>}
           <span>Form 14A · Conveyancing</span>
         </div>
       </aside>

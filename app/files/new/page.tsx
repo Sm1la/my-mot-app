@@ -3,19 +3,23 @@ import { AppShell } from "@/components/Sidebar";
 import { FileForm } from "@/components/Forms";
 import { notFound } from "next/navigation";
 import { getProjectDirectory } from "@/lib/data/projects";
-import { getWorkspace } from "@/lib/data/workspace";
+import { getDemoWorkspace, getWorkspace } from "@/lib/data/workspace";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
 import { movementCompanies } from "@/lib/file-movements";
 
 export default async function NewFilePage({ searchParams }: {
   searchParams: Promise<{ project?: string; block?: string; property?: string; company?: string; from?: string }>;
 }) {
-  const [params, workspace, directory] = await Promise.all([searchParams, getWorkspace(), getProjectDirectory()]);
+  const params = await searchParams;
+  const movementEntry = params.from === "movements";
+  const [workspace, directory] = await Promise.all([
+    movementEntry ? getDemoWorkspace() : getWorkspace(),
+    getProjectDirectory(movementEntry ? "movements" : undefined),
+  ]);
   const project = directory.projects.find((item) => item.id === params.project);
   const block = getProjectBlocks(project).find((item) => item.id === params.block);
   const propertyType = getPropertyTypes(block?.id).find((item) => item.id === params.property);
   if ((params.project && !project) || (params.block && !block) || (params.property && !propertyType)) notFound();
-  const movementEntry = params.from === "movements";
   if (movementEntry && project && !movementCompanies.has(project.company_id)) notFound();
   const companyId = movementEntry ? project?.company_id ?? directory.companies.find((item) =>
     item.id === params.company && movementCompanies.has(item.id))?.id : undefined;

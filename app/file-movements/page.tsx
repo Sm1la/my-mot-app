@@ -18,7 +18,7 @@ const views = [
 export default async function FileMovementsPage({ searchParams }: {
   searchParams: Promise<{ company?: string; q?: string; view?: string; recorded?: string }>;
 }) {
-  const [params, directory, history] = await Promise.all([searchParams, getProjectDirectory(), getFileMovements()]);
+  const [params, directory, history] = await Promise.all([searchParams, getProjectDirectory("movements"), getFileMovements()]);
   const companies = directory.companies.filter((company) => movementCompanies.has(company.id));
   const companyIds = new Set(companies.map((company) => company.id));
   const company = companyIds.has(params.company ?? "") ? params.company : undefined;
