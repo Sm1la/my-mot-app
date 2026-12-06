@@ -82,6 +82,12 @@ img.brand-mark {
 .sidebar .property-nav-link { margin-inline-start: 18px; }
 .sidebar .signout-button { color: var(--purple-dark); }
 .sidebar-navigation { scrollbar-color: #bca6b0 transparent; }
+.sidebar .mot-navigation {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.sidebar .mot-navigation > .nav-label:first-child { margin-top: 0; }
 .mobile-header { background: var(--surface); border-bottom-color: var(--line); }
 .nav-scrim { background: #321d2b66; }
 .menu-toggle { color: var(--purple-dark); }
