@@ -19,6 +19,7 @@ export function FileMovementFilters({ companies, phases, company, block, phase, 
   const [selectedBlock, setSelectedBlock] = useState(block ?? "");
   const [selectedPhase, setSelectedPhase] = useState(phase ?? "");
   const showPhases = selectedCompany === "keruan-jaya";
+  const showTowers = selectedCompany === "selangor-properties";
   const blockGroups = companies.filter((item) => (!selectedCompany || item.id === selectedCompany) && item.blocks.length);
 
   return (
@@ -45,9 +46,9 @@ export function FileMovementFilters({ companies, phases, company, block, phase, 
           {phases.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label> : <label className="field">
-        <span>Block</span>
+        <span>{showTowers ? "Tower" : "Block"}</span>
         <select name="block" value={selectedBlock} onChange={(event) => setSelectedBlock(event.target.value)}>
-          <option value="">All blocks</option>
+          <option value="">{showTowers ? "All towers" : "All blocks"}</option>
           {blockGroups.map((group) => (
             <optgroup key={group.id} label={group.name}>
               {group.blocks.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
