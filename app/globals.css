@@ -143,7 +143,6 @@
   overflow-y: auto;
 }
 
-.company-nav-label { margin-top: 26px; }
 .company-nav-link, .project-nav-link { overflow-wrap: anywhere; }
 .company-nav-link { font-size: 13px; }
 .project-nav { margin: 2px 0 6px 13px; border-left: 1px solid var(--line); }

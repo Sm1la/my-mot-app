@@ -52,8 +52,8 @@ export function Sidebar({ mode, directory, activeCompanyId, activeProjectId, act
           </nav>
           <nav className="mot-navigation" aria-label="MOT Register">
             <div className="nav-label">MOT REGISTER</div>
-            {directory && <details className="company-nav" open={Boolean(activeCompanyId)}>
-              <summary className="nav-label company-nav-label">COMPANY</summary>
+            {directory && <div role="group" aria-labelledby="company-nav-label">
+              <div className="nav-label company-nav-label" id="company-nav-label">COMPANY</div>
               {directory.companies.map((company) => (
                 <div key={company.id}>
                   <Link
@@ -86,7 +86,7 @@ export function Sidebar({ mode, directory, activeCompanyId, activeProjectId, act
                   )}
                 </div>
               ))}
-            </details>}
+            </div>}
             <Link href="/" onClick={() => setOpen(false)} className={`nav-link ${pathname === "/" && !activeCompanyId ? "nav-active" : ""}`}>
               <span className="nav-icon">▦</span> All files
             </Link>
