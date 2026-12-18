@@ -36,4 +36,4 @@ export type Purchaser = {
 };
 
 export type FileWithPurchasers = TransferFile & { purchasers: Purchaser[] };
-export type ActionState = { error?: string; success?: boolean; warnings?: string[]; warningKey?: string };
+export type ActionState = { error?: string; success?: boolean; warnings?: string[]; warningKey?: string; existingMovementUnitIds?: string[] };

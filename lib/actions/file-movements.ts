@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getActionWorkspace } from "@/lib/data/workspace";
 import { getProjectDirectory } from "@/lib/data/projects";
 import { isCalendarDate } from "@/lib/dates";
-import { canAddMovementUnit, movementToday } from "@/lib/file-movements";
+import { canAddMovementUnit, movementCompanies, movementToday } from "@/lib/file-movements";
 import { getProjectBlocks, getPropertyTypes } from "@/lib/project-blocks";
 import type { ActionState } from "@/lib/types";
 
@@ -44,7 +44,14 @@ export async function createMovementUnitAction(_: ActionState, formData: FormDat
     p_allow_duplicate: formData.get("confirm_warnings") === warningKey,
   }).single<{ file_id: string; movement_id: string | null }>();
   if (error?.code === "23505") {
-    return { warnings: ["This physical unit number already exists in this project or block."], warningKey };
+    const matches = supabase.from("demo_physical_files").select("id").eq("project_id", projectId)
+      .ilike("unit_no", unit.replace(/[\\%_]/g, "\\$&")).order("id");
+    const existing = await (block ? matches.eq("block_id", block.id) : matches.is("block_id", null));
+    return {
+      warnings: ["This physical unit number already exists in this project or block."],
+      warningKey,
+      existingMovementUnitIds: existing.data?.map(({ id }) => id),
+    };
   }
   if (error || !data) return { error: "Could not save the physical file. Please try again." };
 
@@ -72,13 +79,13 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
   if (!isCalendarDate(date) || date > movementToday()) return { error: "Enter a movement date on or before today." };
   if (note.length > 500) return { error: "Keep remarks or return notes to 500 characters or fewer." };
 
-  let recordedIn: { id: string; company_id: string } | null = null;
+  let recorded: { id: string; company_id: string };
   try {
     const { supabase } = await getActionWorkspace(formData, "movements");
     const intake = { in_on: date, return_note: note || null };
     const table = supabase.from("demo_file_movements");
     const result = direction === "out"
-      ? await table.insert({ file_id: fileId, out_on: date, purpose: note || null })
+      ? await table.insert({ file_id: fileId, out_on: date, purpose: note || null }).select("id, company_id").single()
       : movementId
         ? await table.update(intake).eq("id", movementId).eq("file_id", fileId).is("in_on", null).select("id, company_id").maybeSingle()
         : await table.insert({ file_id: fileId, ...intake }).select("id, company_id").single();
@@ -88,19 +95,51 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
       if (result.error.code === "P0001") return { error: result.error.message };
       return { error: "Could not save the movement. Please try again." };
     }
-    if (direction === "in") {
-      if (!result.data) return { error: "This checkout is no longer open. Refresh to see its current status." };
-      recordedIn = result.data;
-    }
+    if (!result.data) return { error: "This checkout is no longer open. Refresh to see its current status." };
+    recorded = result.data;
   } catch {
     return { error: "Could not save the movement. Please refresh and try again." };
   }
 
   revalidatePath(`/file-movements/${fileId}`);
   revalidatePath("/file-movements");
-  if (recordedIn) {
-    const params = new URLSearchParams({ view: "units", company: recordedIn.company_id, recorded: recordedIn.id });
+  if (formData.get("from_results") === "1") {
+    const company = value("result_company");
+    const search = value("result_search").slice(0, 80);
+    const params = new URLSearchParams({ view: "units", recorded: recorded.id });
+    if (movementCompanies.has(company)) params.set("company", company);
+    if (search) params.set("q", search);
+    redirect(`/file-movements?${params}`);
+  }
+  if (direction === "in") {
+    const params = new URLSearchParams({ view: "units", company: recorded.company_id, recorded: recorded.id });
     redirect(`/file-movements?${params}`);
   }
   return { success: true };
+}
+
+export async function recordBatchIn(_: { error?: string; count?: number }, formData: FormData): Promise<{ error?: string; count?: number }> {
+  const selected = formData.getAll("batch_unit").map((value) => String(value).split(":"));
+  if (!selected.length || selected.length > 100) return { error: "Select between 1 and 100 units to record in." };
+  if (selected.some(([file, movement, extra]) => !uuid.test(file) || (movement && !uuid.test(movement)) || extra !== undefined)
+    || new Set(selected.map(([file]) => file)).size !== selected.length) {
+    return { error: "The selection changed. Select the units again." };
+  }
+  const date = String(formData.get("movement_date") ?? "");
+  if (!isCalendarDate(date) || date > movementToday()) return { error: "Enter a date in on or before today." };
+
+  try {
+    const { supabase } = await getActionWorkspace(formData, "movements");
+    const { data, error } = await supabase.rpc("record_movement_batch_in", {
+      p_units: selected.map(([file, movement]) => ({ file_id: file, movement_id: movement || null })),
+      p_in_on: date,
+    });
+    if (error?.code === "P0001") return { error: error.message };
+    if (error || data !== selected.length) return { error: "Could not record the selected units in. Please try again." };
+    for (const [file] of selected) revalidatePath(`/file-movements/${file}`);
+    revalidatePath("/file-movements");
+    return { count: data as number };
+  } catch {
+    return { error: "Could not record the selected units in. Please refresh and try again." };
+  }
 }
