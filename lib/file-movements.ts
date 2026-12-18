@@ -6,10 +6,12 @@ export const movementBlockNames: Partial<Record<BlockId, string>> = {
   mawar: "Block Mawar (A)",
   teratai: "Block Teratai (B)",
 };
+const selayangMovementPhases = new Set(["phase 1", "phase 1b", "phase 1c"]);
 
 export function canAddMovementUnit(project: Project) {
   return movementCompanies.has(project.company_id) &&
-    (project.company_id !== "selayang-mulia" || isLowCostFlatAndShop(project));
+    (project.company_id !== "selayang-mulia" || isLowCostFlatAndShop(project)
+      || selayangMovementPhases.has(project.name.trim().toLowerCase()));
 }
 
 export type FileMovement = {

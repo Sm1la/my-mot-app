@@ -8,7 +8,7 @@ import { addPurchaserAction, updatePurchaserAction } from "@/lib/actions/purchas
 import { createFileAction, deleteFileAction, updateFileAction } from "@/lib/actions/files";
 import { createMovementUnitAction } from "@/lib/actions/file-movements";
 import { deletePurchaserAction } from "@/lib/actions/purchasers";
-import { getProjectBlocks, getPropertyTypes, type BlockId, type PropertyType } from "@/lib/project-blocks";
+import { getProjectBlocks, getPropertyTypes, isLowCostFlatAndShop, type BlockId, type PropertyType } from "@/lib/project-blocks";
 import { canAddMovementUnit, movementBlockNames, movementCompanies } from "@/lib/file-movements";
 import type { ActionState, ProjectDirectory, Purchaser, TransferFile } from "@/lib/types";
 
@@ -43,8 +43,8 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
   const [recordIn, setRecordIn] = useState(true);
   const selectedProject = file?.project_id ?? projectId;
   const selectedBlock = file?.block_id ?? blockId;
-  const movementLowCost = movementEntry && company === "selayang-mulia";
-  const selectedType = movementLowCost ? undefined : file?.property_type ?? propertyType;
+  const movementSelayang = movementEntry && company === "selayang-mulia";
+  const selectedType = movementSelayang ? undefined : file?.property_type ?? propertyType;
   const selectedLocation = [selectedProject, selectedBlock, selectedType].filter(Boolean).join(":");
   const companies = movementEntry ? directory.companies.filter((item) => item.id === company) : directory.companies;
   const projects = movementEntry ? directory.projects.filter(canAddMovementUnit) : directory.projects;
@@ -71,17 +71,17 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
         <input type="hidden" name="project_location" value={selectedLocation} />
         <label className="field"><span>Project or block</span><input value={locationLabel} readOnly /></label>
       </> : <label className="field">
-        <span>{movementLowCost ? "Block" : "Project or block"} {movementEntry ? <b>*</b> : <em>Optional</em>}</span>
+        <span>Project or block {movementEntry ? <b>*</b> : <em>Optional</em>}</span>
         <select key={company} name="project_location" defaultValue={!movementEntry || company === companyId ? selectedLocation : ""}
           required={movementEntry} disabled={!hasProjects}>
-          <option value="">{movementLowCost ? "Choose a block" : movementEntry ? "Choose a project or block" : "No project"}</option>
-          {movementLowCost ? projects.filter((project) => project.company_id === company).map((project) => (
+          <option value="">{movementEntry ? "Choose a project or block" : "No project"}</option>
+          {movementSelayang ? projects.filter((project) => project.company_id === company).map((project) => isLowCostFlatAndShop(project) ? (
             <optgroup key={project.id} label={project.name}>
               {getProjectBlocks(project).map((block) => (
                 <option key={block.id} value={`${project.id}:${block.id}`}>{movementBlockNames[block.id] ?? block.name}</option>
               ))}
             </optgroup>
-          )) : companies.map((company) => {
+          ) : <option key={project.id} value={project.id}>{project.name}</option>) : companies.map((company) => {
             const companyProjects = projects.filter((project) => project.company_id === company.id);
             if (!companyProjects.length) return null;
             return <optgroup key={company.id} label={company.name}>
@@ -111,7 +111,7 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
         </>}
       </>}
       {movementEntry && company && !hasProjects && (company === "selayang-mulia" ? (
-        <p className="form-error" role="alert">Low Cost Flat &amp; Shop is unavailable. Refresh the page to try again.</p>
+        <p className="form-error" role="alert">No Selayang Mulia projects are available. Refresh the page to try again.</p>
       ) : (
         <div>
           <p className="page-subtitle">Add a project for this company first.</p>
