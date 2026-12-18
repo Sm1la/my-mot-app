@@ -1,7 +1,11 @@
-import { isLowCostFlatAndShop } from "@/lib/project-blocks";
+import { isLowCostFlatAndShop, type BlockId } from "@/lib/project-blocks";
 import type { Project } from "@/lib/types";
 
 export const movementCompanies = new Set(["selangor-properties", "selayang-mulia", "keruan-jaya"]);
+export const movementBlockNames: Partial<Record<BlockId, string>> = {
+  mawar: "Block Mawar (A)",
+  teratai: "Block Teratai (B)",
+};
 
 export function canAddMovementUnit(project: Project) {
   return movementCompanies.has(project.company_id) &&

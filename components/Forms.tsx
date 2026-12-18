@@ -9,14 +9,10 @@ import { createFileAction, deleteFileAction, updateFileAction } from "@/lib/acti
 import { createMovementUnitAction } from "@/lib/actions/file-movements";
 import { deletePurchaserAction } from "@/lib/actions/purchasers";
 import { getProjectBlocks, getPropertyTypes, type BlockId, type PropertyType } from "@/lib/project-blocks";
-import { canAddMovementUnit, movementCompanies } from "@/lib/file-movements";
+import { canAddMovementUnit, movementBlockNames, movementCompanies } from "@/lib/file-movements";
 import type { ActionState, ProjectDirectory, Purchaser, TransferFile } from "@/lib/types";
 
 const initialState: ActionState = {};
-const movementBlockNames: Partial<Record<BlockId, string>> = {
-  mawar: "Block Mawar (A)",
-  teratai: "Block Teratai (B)",
-};
 
 function PurchaserNameFields({ count, optional }: { count: number; optional?: boolean }) {
   return <div className="register-fields">

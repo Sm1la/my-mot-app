@@ -489,6 +489,9 @@ img.brand-mark {
 }
 .movement-filters .field { min-width: 0; }
 .movement-filters .field :is(input, select) { height: 40px; min-width: 0; }
+@media (min-width: 850px) {
+  .movement-filters-with-block { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+}
 .movement-filter-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .movement-clear-filters { color: var(--purple); }
 .movement-clear-filters:hover { background: var(--rose-hover); }

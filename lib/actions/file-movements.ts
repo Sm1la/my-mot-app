@@ -105,9 +105,11 @@ export async function recordFileMovement(_: ActionState, formData: FormData): Pr
   revalidatePath("/file-movements");
   if (formData.get("from_results") === "1") {
     const company = value("result_company");
+    const block = value("result_block").slice(0, 20);
     const search = value("result_search").slice(0, 80);
     const params = new URLSearchParams({ view: "units", recorded: recorded.id });
     if (movementCompanies.has(company)) params.set("company", company);
+    if (block) params.set("block", block);
     if (search) params.set("q", search);
     redirect(`/file-movements?${params}`);
   }

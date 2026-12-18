@@ -9,7 +9,7 @@ export function FileMovementForm({ fileId, direction, today, openMovement, resul
   direction: "in" | "out";
   today: string;
   openMovement?: { id: string; outOn: string };
-  results?: { company?: string; search: string };
+  results?: { company?: string; block?: string; search: string };
 }) {
   const [state, submit, pending] = useActionState(recordFileMovement, {});
   const isOut = direction === "out";
@@ -25,6 +25,7 @@ export function FileMovementForm({ fileId, direction, today, openMovement, resul
         {results && <>
           <input type="hidden" name="from_results" value="1" />
           <input type="hidden" name="result_company" value={results.company ?? ""} />
+          <input type="hidden" name="result_block" value={results.block ?? ""} />
           <input type="hidden" name="result_search" value={results.search} />
         </>}
         {openMovement && <input type="hidden" name="movement_id" value={openMovement.id} />}
