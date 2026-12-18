@@ -13,6 +13,10 @@ import { canAddMovementUnit, movementCompanies } from "@/lib/file-movements";
 import type { ActionState, ProjectDirectory, Purchaser, TransferFile } from "@/lib/types";
 
 const initialState: ActionState = {};
+const movementBlockNames: Partial<Record<BlockId, string>> = {
+  mawar: "Block Mawar (A)",
+  teratai: "Block Teratai (B)",
+};
 
 function PurchaserNameFields({ count, optional }: { count: number; optional?: boolean }) {
   return <div className="register-fields">
@@ -41,7 +45,8 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
   const [company, setCompany] = useState(companyId ?? "");
   const selectedProject = file?.project_id ?? projectId;
   const selectedBlock = file?.block_id ?? blockId;
-  const selectedType = file?.property_type ?? propertyType;
+  const movementLowCost = movementEntry && company === "selayang-mulia";
+  const selectedType = movementLowCost ? undefined : file?.property_type ?? propertyType;
   const selectedLocation = [selectedProject, selectedBlock, selectedType].filter(Boolean).join(":");
   const companies = movementEntry ? directory.companies.filter((item) => item.id === company) : directory.companies;
   const projects = movementEntry ? directory.projects.filter(canAddMovementUnit) : directory.projects;
@@ -68,11 +73,17 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
         <input type="hidden" name="project_location" value={selectedLocation} />
         <label className="field"><span>Project or block</span><input value={locationLabel} readOnly /></label>
       </> : <label className="field">
-        <span>Project or block {movementEntry ? <b>*</b> : <em>Optional</em>}</span>
+        <span>{movementLowCost ? "Block" : "Project or block"} {movementEntry ? <b>*</b> : <em>Optional</em>}</span>
         <select key={company} name="project_location" defaultValue={!movementEntry || company === companyId ? selectedLocation : ""}
           required={movementEntry} disabled={!hasProjects}>
-          <option value="">{movementEntry ? "Choose a project or block" : "No project"}</option>
-          {companies.map((company) => {
+          <option value="">{movementLowCost ? "Choose a block" : movementEntry ? "Choose a project or block" : "No project"}</option>
+          {movementLowCost ? projects.filter((project) => project.company_id === company).map((project) => (
+            <optgroup key={project.id} label={project.name}>
+              {getProjectBlocks(project).map((block) => (
+                <option key={block.id} value={`${project.id}:${block.id}`}>{movementBlockNames[block.id] ?? block.name}</option>
+              ))}
+            </optgroup>
+          )) : companies.map((company) => {
             const companyProjects = projects.filter((project) => project.company_id === company.id);
             if (!companyProjects.length) return null;
             return <optgroup key={company.id} label={company.name}>
