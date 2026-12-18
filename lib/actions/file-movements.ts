@@ -16,8 +16,15 @@ export async function createMovementUnitAction(_: ActionState, formData: FormDat
   const unit = String(formData.get("unit_no") ?? "").trim();
   const company = String(formData.get("company_id") ?? "");
   const [projectId, blockId, propertyType] = String(formData.get("project_location") ?? "").split(":");
+  const recordIn = formData.get("record_in") === "on";
+  const dateIn = recordIn ? String(formData.get("movement_date") ?? "") : null;
+  const note = recordIn ? String(formData.get("note") ?? "").trim() : "";
   if (!unit || unit.length > 80) return { error: "Enter a unit number of 1 to 80 characters." };
   if (!uuid.test(projectId)) return { error: "Choose a project or block for the selected company." };
+  if (dateIn !== null && (!isCalendarDate(dateIn) || dateIn > movementToday())) {
+    return { error: "Enter a date in on or before today." };
+  }
+  if (note.length > 500) return { error: "Keep the check-in note to 500 characters or fewer." };
 
   const [{ supabase }, directory] = await Promise.all([getActionWorkspace(formData, "movements"), getProjectDirectory("movements")]);
   const project = directory.projects.find((item) => item.id === projectId && item.company_id === company);
@@ -26,24 +33,27 @@ export async function createMovementUnitAction(_: ActionState, formData: FormDat
   const property = getPropertyTypes(block?.id).find((item) => item.id === propertyType);
   if ((blockId && !block) || (propertyType && !property)) return { error: "Choose a valid block or property type." };
 
-  const files = supabase.from("demo_physical_files");
-  const duplicates = files.select("id").eq("project_id", projectId).ilike("unit_no", unit.replace(/[\\%_]/g, "\\$&")).limit(1);
-  const existing = await (block ? duplicates.eq("block_id", block.id) : duplicates.is("block_id", null));
-  if (existing.error) return { error: "Could not check for duplicate physical files. Please try again." };
-  if (existing.data.length) {
-    const warningKey = createHash("sha256").update(JSON.stringify([unit, projectId, blockId, propertyType])).digest("hex");
-    if (formData.get("confirm_warnings") !== warningKey) {
-      return { warnings: ["This physical unit number already exists in this project or block."], warningKey };
-    }
+  const warningKey = createHash("sha256").update(JSON.stringify([unit, projectId, blockId, propertyType, dateIn, note])).digest("hex");
+  const { data, error } = await supabase.rpc("create_movement_unit", {
+    p_project_id: projectId,
+    p_block_id: block?.id ?? null,
+    p_property_type: property?.id ?? null,
+    p_unit_no: unit,
+    p_in_on: dateIn,
+    p_note: note || null,
+    p_allow_duplicate: formData.get("confirm_warnings") === warningKey,
+  }).single<{ file_id: string; movement_id: string | null }>();
+  if (error?.code === "23505") {
+    return { warnings: ["This physical unit number already exists in this project or block."], warningKey };
   }
-
-  const { data, error } = await supabase.from("demo_physical_files")
-    .insert({ unit_no: unit, project_id: projectId, block_id: block?.id ?? null, property_type: property?.id ?? null })
-    .select("id").single();
   if (error || !data) return { error: "Could not save the physical file. Please try again." };
 
   revalidatePath("/file-movements");
-  redirect(`/file-movements/${data.id}`);
+  if (data.movement_id) {
+    const params = new URLSearchParams({ view: "in", company: project.company_id, recorded: data.movement_id });
+    redirect(`/file-movements?${params}`);
+  }
+  redirect(`/file-movements/${data.file_id}`);
 }
 
 export async function recordFileMovement(_: ActionState, formData: FormData): Promise<ActionState> {

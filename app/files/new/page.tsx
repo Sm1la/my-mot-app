@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getProjectDirectory } from "@/lib/data/projects";
 import { getDemoWorkspace, getWorkspace } from "@/lib/data/workspace";
 import { getProjectBlocks, getPropertyTypes, projectQuery } from "@/lib/project-blocks";
-import { movementCompanies } from "@/lib/file-movements";
+import { movementCompanies, movementToday } from "@/lib/file-movements";
 
 export default async function NewFilePage({ searchParams }: {
   searchParams: Promise<{ project?: string; block?: string; property?: string; company?: string; from?: string }>;
@@ -36,6 +36,7 @@ export default async function NewFilePage({ searchParams }: {
       <p className="page-subtitle">{movementEntry ? "Create a physical file record for check-ins and checkouts." : "Start a checklist for this transfer."}</p>
     </div></div>
     <section className="form-card"><FileForm directory={directory} projectId={project?.id} blockId={block?.id} propertyType={propertyType?.id}
-      locationLabel={movementEntry ? undefined : locationLabel} movementEntry={movementEntry} companyId={companyId} /></section>
+      locationLabel={movementEntry ? undefined : locationLabel} movementEntry={movementEntry} companyId={companyId}
+      movementDate={movementEntry ? movementToday() : undefined} /></section>
   </div></AppShell>;
 }

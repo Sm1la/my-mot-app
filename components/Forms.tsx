@@ -29,7 +29,7 @@ function PurchaserNameFields({ count, optional }: { count: number; optional?: bo
   </div>;
 }
 
-export function FileForm({ file, directory, projectId, blockId, propertyType, locationLabel, movementEntry = false, companyId }: {
+export function FileForm({ file, directory, projectId, blockId, propertyType, locationLabel, movementEntry = false, companyId, movementDate }: {
   file?: TransferFile;
   directory: ProjectDirectory;
   projectId?: string;
@@ -38,11 +38,13 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
   locationLabel?: string;
   movementEntry?: boolean;
   companyId?: string;
+  movementDate?: string;
 }) {
   const action = movementEntry ? createMovementUnitAction : file ? updateFileAction : createFileAction;
   const [state, formAction, pending] = useActionState(action, initialState);
   const [purchaserCount, setPurchaserCount] = useState(3);
   const [company, setCompany] = useState(companyId ?? "");
+  const [recordIn, setRecordIn] = useState(true);
   const selectedProject = file?.project_id ?? projectId;
   const selectedBlock = file?.block_id ?? blockId;
   const movementLowCost = movementEntry && company === "selayang-mulia";
@@ -99,6 +101,19 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
         </select>
       </label>}
       {movementEntry && unitField}
+      {movementEntry && hasProjects && <>
+        <label>
+          <input type="checkbox" name="record_in" checked={recordIn} onChange={(event) => setRecordIn(event.target.checked)} /> Record in when saving
+        </label>
+        {recordIn && <>
+          <label className="field"><span>Date in <b>*</b></span>
+            <input type="date" name="movement_date" defaultValue={movementDate} min="0001-01-01" max={movementDate} required />
+          </label>
+          <label className="field"><span>Check-in note <em>Optional</em></span>
+            <textarea name="note" rows={2} maxLength={500} />
+          </label>
+        </>}
+      </>}
       {movementEntry && company && !hasProjects && (company === "selayang-mulia" ? (
         <p className="form-error" role="alert">Low Cost Flat &amp; Shop is unavailable. Refresh the page to try again.</p>
       ) : (
@@ -129,7 +144,7 @@ export function FileForm({ file, directory, projectId, blockId, propertyType, lo
       {state.success && <p className="form-success" role="status">Changes saved.</p>}
       <SaveWarnings state={state} pending={pending} />
       <div className="form-actions"><button className="button button-primary" disabled={pending || !hasProjects}>
-        {pending ? "Saving…" : movementEntry ? "Save unit" : file ? "Save changes" : "Create file"}
+        {pending ? "Saving…" : movementEntry ? (recordIn ? "Save unit and record in" : "Save unit") : file ? "Save changes" : "Create file"}
       </button></div>
     </form>
   );

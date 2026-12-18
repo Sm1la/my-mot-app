@@ -25,7 +25,7 @@ export default async function FileMovementsPage({ searchParams }: {
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const unitQuery = search.toLocaleLowerCase();
   const view = views.find((item) => item.id === params.view)?.id ?? "out";
-  const recorded = view === "units" && params.recorded
+  const recorded = (view === "units" || view === "in") && params.recorded
     ? history.find((movement) => movement.id === params.recorded && movement.company_id === company && movement.in_on)
     : undefined;
   const projects = new Map(directory.projects.filter((project) => companyIds.has(project.company_id)).map((project) => [project.id, project]));
