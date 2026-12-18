@@ -21,14 +21,15 @@ const views = [
 const compareUnit = new Intl.Collator("en", { numeric: true });
 
 export default async function FileMovementsPage({ searchParams }: {
-  searchParams: Promise<{ company?: string; block?: string; q?: string; view?: string; recorded?: string; unit_search?: string }>;
+  searchParams: Promise<{ company?: string; block?: string; phase?: string; q?: string; view?: string; recorded?: string; unit_search?: string }>;
 }) {
   const params = await searchParams;
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   if (params.unit_search === "1") {
-    const query = new URLSearchParams({ view: search || params.block ? "units" : params.view ?? "out" });
+    const query = new URLSearchParams({ view: search || params.block || params.phase ? "units" : params.view ?? "out" });
     if (params.company && movementCompanies.has(params.company)) query.set("company", params.company);
     if (params.block) query.set("block", params.block);
+    if (params.company === "keruan-jaya" && params.phase) query.set("phase", params.phase);
     if (search) query.set("q", search);
     redirect(`/file-movements?${query}`);
   }
@@ -37,6 +38,9 @@ export default async function FileMovementsPage({ searchParams }: {
   const companyIds = new Set(companies.map((company) => company.id));
   const company = companyIds.has(params.company ?? "") ? params.company : undefined;
   const projects = new Map(directory.projects.filter((project) => companyIds.has(project.company_id)).map((project) => [project.id, project]));
+  const phases = directory.projects.filter((project) => project.company_id === "keruan-jaya")
+    .sort((a, b) => compareUnit.compare(a.name, b.name));
+  const phase = company === "keruan-jaya" ? phases.find((item) => item.id === params.phase) : undefined;
   const companyBlocks = companies.map((item) => ({
     ...item,
     blocks: directory.projects.filter((project) => project.company_id === item.id).flatMap((project) =>
@@ -45,13 +49,18 @@ export default async function FileMovementsPage({ searchParams }: {
   const block = companyBlocks.some((item) => (!company || item.id === company) && item.blocks.some(({ id }) => id === params.block))
     ? params.block : undefined;
   const unitQuery = search.toLocaleLowerCase();
-  const view = views.find((item) => item.id === params.view)?.id ?? (search || block ? "units" : "out");
+  const view = views.find((item) => item.id === params.view)?.id ?? (search || block || phase ? "units" : "out");
   const units = await getMovementUnits([...projects.keys()]);
   const unitsById = new Map(units.map((unit) => [unit.id, unit]));
   const unitLinks = new Set(unitsById.keys());
+  const matchesMovementLocation = (movement: FileMovement) => {
+    const unit = unitsById.get(movement.file_id);
+    return (!company || movement.company_id === company)
+      && (!block || unit?.block_id === block)
+      && (!phase || (unit ? unit.project_id === phase.id : movement.project_name === phase.name));
+  };
   const recorded = (view === "units" || view === "in") && params.recorded
-    ? history.find((movement) => movement.id === params.recorded && (!company || movement.company_id === company)
-      && (!block || unitsById.get(movement.file_id)?.block_id === block))
+    ? history.find((movement) => movement.id === params.recorded && matchesMovementLocation(movement))
     : undefined;
   const today = movementToday();
 
@@ -60,8 +69,7 @@ export default async function FileMovementsPage({ searchParams }: {
     if (!latestByUnit.has(movement.file_id) || !movement.in_on) latestByUnit.set(movement.file_id, movement);
   }
   const matchingHistory = history.filter((movement) =>
-    (!company || movement.company_id === company) && (!block || unitsById.get(movement.file_id)?.block_id === block)
-    && movement.unit_label.toLocaleLowerCase().includes(unitQuery));
+    matchesMovementLocation(movement) && movement.unit_label.toLocaleLowerCase().includes(unitQuery));
   const currentlyOut = matchingHistory.filter((movement) => !movement.in_on).sort((left, right) =>
     (left.due_on ?? "9999-12-31").localeCompare(right.due_on ?? "9999-12-31") ||
     (left.out_on ?? "").localeCompare(right.out_on ?? ""));
@@ -69,7 +77,7 @@ export default async function FileMovementsPage({ searchParams }: {
   const matchingUnits = units.flatMap((unit) => {
     const project = unit.project_id ? projects.get(unit.project_id) : undefined;
     const label = unit.unit_no;
-    if (!project || (company && project.company_id !== company) || (block && unit.block_id !== block)
+    if (!project || (company && project.company_id !== company) || (block && unit.block_id !== block) || (phase && project.id !== phase.id)
       || !label.toLocaleLowerCase().includes(unitQuery)) return [];
     const unitBlock = getProjectBlocks(project).find((item) => item.id === unit.block_id);
     const blockName = unitBlock ? movementBlockNames[unitBlock.id] ?? unitBlock.name : "";
@@ -88,8 +96,8 @@ export default async function FileMovementsPage({ searchParams }: {
   const activeUnits = view === "in" ? inOffice : matchingUnits;
   const showBatch = view === "units" && matchingUnits.some(({ movement }) => !movement?.in_on);
   const activeMovements = view === "history" ? matchingHistory : view === "overdue" ? overdue : currentlyOut;
-  const filters = { ...(company && { company }), ...(block && { block }), ...(search && { q: search }) };
-  const filterKey = `${company ?? ""}:${block ?? ""}:${search}`;
+  const filters = { ...(company && { company }), ...(block && { block }), ...(phase && { phase: phase.id }), ...(search && { q: search }) };
+  const filterKey = `${company ?? ""}:${block ?? ""}:${phase?.id ?? ""}:${search}`;
 
   return (
     <AppShell mode="demo" directory={directory}>
@@ -112,16 +120,16 @@ export default async function FileMovementsPage({ searchParams }: {
               </Link>
             ))}
           </nav>
-          <FileMovementFilters key={`${view}:${filterKey}`} companies={companyBlocks}
-            company={company} block={block} search={search} view={view} />
+          <FileMovementFilters key={`${view}:${filterKey}`} companies={companyBlocks} phases={phases}
+            company={company} block={block} phase={phase?.id} search={search} view={view} />
         </div>
         {view === "units" && counts.units > 0 && (
           <BatchRecordInForm key={filterKey} today={today} available={showBatch} />
         )}
         {!counts[view] ? (
           <div className="empty-state movement-empty-state">
-            <h2>{company || block || search ? "No results match these filters" : emptyMessages[view]}</h2>
-            {view === "out" && !company && !block && !search && <p>Open All units to record a checkout.</p>}
+            <h2>{company || block || phase || search ? "No results match these filters" : emptyMessages[view]}</h2>
+            {view === "out" && !company && !block && !phase && !search && <p>Open All units to record a checkout.</p>}
           </div>
         ) : visibleCompanies.map((item) => {
           const companyUnits = showUnitRows ? activeUnits.filter(({ project }) => project.company_id === item.id) : [];
@@ -138,7 +146,7 @@ export default async function FileMovementsPage({ searchParams }: {
                     <tbody>{companyUnits.map(({ unit, label, location, movement }) => {
                       const href = `/file-movements/${unit.id}`;
                       const checkout = movement?.out_on && !movement.in_on ? { id: movement.id, outOn: movement.out_on } : undefined;
-                      const results = { company, block, search };
+                      const results = { company, block, phase: phase?.id, search };
                       return <tr key={unit.id}>
                         {showBatch && <td>{!movement?.in_on && <input type="checkbox" name="batch_unit" form="batch-record-in"
                           value={`${unit.id}:${checkout?.id ?? ""}`} aria-label={`Select ${label} in ${location} to record in`} />}</td>}
